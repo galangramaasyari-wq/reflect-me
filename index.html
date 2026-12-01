@@ -80,14 +80,27 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:25px 0}
 .mood-history-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f6edf1}
 .mood-history-row:last-child{border:0}
 
-/* Chat & AI Speaking Partner */
-.chat-box{display:flex;flex-direction:column;gap:12px;max-height:420px;overflow-y:auto;padding:14px;background:#fff8fb;border:1px solid var(--border);border-radius:18px;margin:14px 0}
-.msg{max-width:85%;padding:12px 15px;border-radius:18px;line-height:1.5;font-size:14px;position:relative}
-.msg.ai{align-self:flex-start;background:white;border:1px solid var(--border);border-bottom-left-radius:5px}
-.msg.user{align-self:flex-end;background:var(--pink);color:var(--deep);border-bottom-right-radius:5px;font-weight:500}
-.msg-meta{font-size:11px;color:var(--muted);margin-bottom:4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.msg-tip{margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12.5px;color:#5b735c}
-.msg-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+/* Redesigned AI Speaking Partner */
+.sp-toolbar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+@media(max-width:600px){.sp-toolbar{grid-template-columns:1fr}}
+.sp-status-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff8fb;border:1px solid var(--border);padding:10px 14px;border-radius:14px;margin-top:12px;font-size:12.5px}
+.badge-dot{display:inline-flex;align-items:center;gap:6px;font-weight:650;color:var(--deep)}
+.badge-dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green)}
+.badge-dot.offline::before{background:#d9a05b}
+.chat-box{display:flex;flex-direction:column;gap:14px;max-height:460px;overflow-y:auto;padding:16px;background:#fff8fb;border:1px solid var(--border);border-radius:20px;margin:14px 0}
+.msg{max-width:88%;padding:13px 16px;border-radius:20px;line-height:1.55;font-size:14px;position:relative}
+.msg.ai{align-self:flex-start;background:white;border:1px solid var(--border);border-bottom-left-radius:6px;box-shadow:0 4px 12px rgba(130,83,107,.04)}
+.msg.user{align-self:flex-end;background:var(--pink);color:var(--deep);border-bottom-right-radius:6px;font-weight:500}
+.msg-meta{font-size:11px;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.feedback-card{margin-top:10px;padding:11px 13px;border-radius:14px;background:#f7fbf7;border:1px solid #dce8dc;font-size:12.5px;color:#4a614b;display:grid;gap:6px}
+.feedback-card.warn{background:#fff8f0;border-color:#f0dec8;color:#7a5c3d}
+.fb-label{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.4px;opacity:.85}
+.fb-better{background:white;padding:7px 10px;border-radius:10px;border:1px solid #e2ede2;color:#2f4730;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.msg-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.hint-drawer{background:#fbf6f1;border:1px dashed var(--border);border-radius:14px;padding:10px 13px;margin-bottom:10px;font-size:13px}
+.sp-composer{display:flex;flex-direction:column;gap:8px}
+.sp-input-row{display:flex;gap:8px;align-items:center}
+.mic-btn{min-width:108px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .mic-btn.recording{background:#d9534f;color:white;animation:pulse 1.2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,83,79,.45)}70%{box-shadow:0 0 0 10px rgba(217,83,79,0)}100%{box-shadow:0 0 0 0 rgba(217,83,79,0)}}
 .breath-circle{width:130px;height:130px;border-radius:50%;background:var(--pink);border:4px solid var(--accent);display:grid;place-items:center;margin:18px auto;font-weight:700;color:var(--deep);transition:transform 4s ease-in-out}
@@ -96,8 +109,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:25px 0}
 </head>
 <body>
 <!--
-REFLECT ME — VERSI WEB APP 1.3
-Dilengkapi AI Speaking Partner (suara & teks), Latihan Napas Tenang, dan Insight Korelasi Mood.
+REFLECT ME — VERSI WEB APP 1.5
+Pembaruan: Rombak total Speaking Partner (koreksi grammar & naturalness per giliran bicara,
+pilihan level CEFR, gaya koreksi adaptif, bantuan ide jawaban, auto-play suara AI, dan auto-fallback model Gemini).
 -->
 <div class="app">
 <header class="top">
@@ -140,7 +154,7 @@ Dilengkapi AI Speaking Partner (suara & teks), Latihan Napas Tenang, dan Insight
       </div>
       <div class="card">
         <h2>Latihan Speaking AI</h2>
-        <p class="muted">Latih percakapan bahasa Inggris bersama lawan bicara AI dengan suara dan koreksi natural.</p>
+        <p class="muted">Ngobrol dalam bahasa Inggris dengan koreksi kalimat langsung & saran ungkapan yang lebih natural.</p>
         <button class="btn secondary" onclick="showPage('speaking')">Mulai latihan speaking</button>
       </div>
       <div class="card">
@@ -192,58 +206,97 @@ Dilengkapi AI Speaking Partner (suara & teks), Latihan Napas Tenang, dan Insight
 
 <section id="speaking" class="page">
   <h1 class="page-title">Speaking Partner</h1>
-  <p class="subtitle">Latihan percakapan bahasa Inggris dengan suara, umpan balik natural, dan topik pilihan.</p>
+  <p class="subtitle">Latihan bicara bahasa Inggris dengan koreksi kalimat langsung & umpan balik yang menyesuaikan levelmu.</p>
   <div class="grid">
     <div class="stack">
       <div class="card">
         <div class="row between wrap">
           <div>
-            <h2>Ruang Percakapan</h2>
-            <small id="speakingModeBadge">Mode Simulasi Siap Pakai (Bisa ditingkatkan dengan Gemini API Key)</small>
+            <h2 style="margin-bottom:4px">Ruang Percakapan</h2>
+            <span id="speakingModeBadge" class="badge-dot offline">Mode Simulasi Siap Pakai</span>
           </div>
-          <div class="row">
-            <button class="btn ghost small" onclick="resetSpeakingChat()">Reset obrolan</button>
+          <div class="row wrap">
+            <button type="button" class="btn ghost small" onclick="toggleHintDrawer()">💡 Ide jawaban</button>
+            <button type="button" class="btn ghost small" onclick="resetSpeakingChat()">↻ Ulangi</button>
           </div>
         </div>
 
-        <div class="row wrap" style="margin-top:12px">
-          <select id="speakingTopic" style="flex:1;min-width:180px" onchange="startSpeakingScenario()">
+        <div class="sp-toolbar">
+          <select id="speakingTopic" onchange="startSpeakingScenario()">
             <option value="daily">Topik: Daily Life & Small Talk</option>
-            <option value="work">Topik: Workplace & Job Interview</option>
+            <option value="work">Topik: Workplace & Interview</option>
             <option value="advisor">Topik: Student & Customer Advisory</option>
             <option value="travel">Topik: Travel, Cafe & Ordering</option>
             <option value="reflection">Topik: Feelings & Self-Growth</option>
           </select>
-          <select id="speakingRate" style="max-width:150px" title="Kecepatan suara AI">
-            <option value="0.85">Suara: Pelan (0.85x)</option>
-            <option value="1" selected>Suara: Normal (1.0x)</option>
-            <option value="1.15">Suara: Cepat (1.15x)</option>
+          <select id="speakingLevel" onchange="saveSpeakingPrefs()">
+            <option value="beginner">Level: Dasar (Santai & Sederhana)</option>
+            <option value="intermediate" selected>Level: Menengah (Natural & Mengalir)</option>
+            <option value="advanced">Level: Mahir (Profesional & Nuansa)</option>
           </select>
+          <select id="correctionStyle" onchange="saveSpeakingPrefs()">
+            <option value="gentle" selected>Koreksi: Lembut (Fokus makna)</option>
+            <option value="detailed">Koreksi: Detail (Grammar & Kosakata)</option>
+            <option value="minimal">Koreksi: Minimal (Fokus kelancaran)</option>
+          </select>
+        </div>
+
+        <div class="sp-status-bar">
+          <label class="row" style="gap:6px;cursor:pointer">
+            <input type="checkbox" id="autoSpeakToggle" checked onchange="saveSpeakingPrefs()">
+            <span>Bacakan balasan AI otomatis</span>
+          </label>
+          <div class="row" style="gap:6px">
+            <small>Kecepatan:</small>
+            <select id="speakingRate" style="padding:4px 8px;border-radius:9px;width:auto" onchange="saveSpeakingPrefs()">
+              <option value="0.85">0.85x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.15">1.15x</option>
+            </select>
+          </div>
         </div>
 
         <div class="chat-box" id="speakingChat"></div>
 
-        <div class="row wrap">
-          <button type="button" class="btn secondary mic-btn" id="micBtn" onclick="toggleMic()">🎙 Bicara</button>
-          <input id="speakingInput" class="input" style="flex:1;min-width:200px" placeholder="Bicara lewat mic atau ketik dalam bahasa Inggris..." onkeydown="if(event.key==='Enter')sendSpeakingMessage()">
-          <button type="button" class="btn" id="sendSpeakingBtn" onclick="sendSpeakingMessage()">Kirim</button>
+        <div id="hintDrawer" class="hint-drawer" style="display:none">
+          <div class="row between" style="margin-bottom:6px">
+            <strong>Contoh ide balasan yang bisa kamu ucapkan:</strong>
+            <button type="button" class="iconbtn" onclick="toggleHintDrawer()">×</button>
+          </div>
+          <div id="hintContent" class="muted"></div>
         </div>
-        <small id="micStatus" class="muted" style="display:block;margin-top:8px">Tip: Klik 🎙 Bicara untuk merekam suara bahasa Inggris, lalu klik Kirim.</small>
+
+        <div class="sp-composer">
+          <div class="sp-input-row">
+            <button type="button" class="btn secondary mic-btn" id="micBtn" onclick="toggleMic()">🎙 Bicara</button>
+            <input id="speakingInput" class="input" placeholder="Ucapkan lewat mic atau ketik dalam bahasa Inggris..." onkeydown="if(event.key==='Enter')sendSpeakingMessage()">
+            <button type="button" class="btn" id="sendSpeakingBtn" onclick="sendSpeakingMessage()">Kirim</button>
+          </div>
+          <div class="row between wrap">
+            <small id="micStatus" class="muted">Klik 🎙 Bicara untuk merekam suara, atau langsung ketik balasanmu.</small>
+            <label class="row" style="gap:5px;font-size:12px;color:var(--muted);cursor:pointer">
+              <input type="checkbox" id="autoSendVoice" onchange="saveSpeakingPrefs()">
+              <span>Kirim otomatis setelah selesai bicara</span>
+            </label>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="stack">
       <div class="card soft">
-        <h2>Pengaturan Lawan Bicara AI</h2>
-        <p class="muted" style="font-size:13px;margin-top:0">Secara bawaan tersedia lawan bicara simulasi offline. Untuk percakapan bebas & koreksi grammar cerdas, masukkan Gemini API Key (tersimpan lokal di browser ini).</p>
+        <h2>Koneksi Gemini AI</h2>
+        <p class="muted" style="font-size:13px;margin-top:0">Aktifkan percakapan bebas & evaluasi grammar otomatis menggunakan Gemini API Key (tersimpan lokal di browser ini).</p>
         <div class="field">
-          <label for="geminiApiKey">Gemini API Key (opsional)</label>
-          <input type="password" id="geminiApiKey" class="input" placeholder="AIzaSy...">
+          <label for="geminiApiKey">Gemini API Key</label>
+          <input type="password" id="geminiApiKey" class="input" placeholder="Tempel key AIzaSy... di sini">
         </div>
         <div class="row wrap">
-          <button class="btn small" onclick="saveApiKey()">Simpan API Key</button>
-          <button class="btn ghost small" onclick="clearApiKey()">Hapus Key</button>
+          <button type="button" class="btn small" onclick="saveApiKey()">Simpan API Key</button>
+          <button type="button" class="btn ghost small" onclick="testApiKey()">Uji Koneksi</button>
+          <button type="button" class="btn ghost small" onclick="clearApiKey()">Hapus</button>
         </div>
+        <small id="apiTestStatus" class="muted" style="display:block;margin-top:8px"></small>
       </div>
 
       <div class="card">
@@ -334,7 +387,7 @@ Dilengkapi AI Speaking Partner (suara & teks), Latihan Napas Tenang, dan Insight
   <div class="card" style="margin-top:16px">
     <h2>Info aplikasi</h2>
     <p style="margin:0 0 10px">Reflect Me adalah alat produktivitas, refleksi pribadi, dan latihan speaking. Data disimpan di browser/perangkat yang digunakan.</p>
-    <div class="pill">Versi web app 1.3</div><div class="pill">Penyimpanan lokal</div><div class="pill">AI Speaking Ready</div>
+    <div class="pill">Versi web app 1.5</div><div class="pill">Penyimpanan lokal</div><div class="pill">Adaptive AI Speaking</div>
   </div>
   <div class="card" style="margin-top:16px">
     <h2>Pengaturan & data</h2>
@@ -346,7 +399,7 @@ Dilengkapi AI Speaking Partner (suara & teks), Latihan Napas Tenang, dan Insight
     </div>
   </div>
 </section>
-<footer>Reflect Me · Produktivitas yang lembut, bertumbuh dengan caramu.<br><span class="muted">Versi web app 1.3 · Data tersimpan pada browser/perangkat yang digunakan.</span></footer>
+<footer>Reflect Me · Produktivitas yang lembut, bertumbuh dengan caramu.<br><span class="muted">Versi web app 1.5 · Data tersimpan pada browser/perangkat yang digunakan.</span></footer>
 </div>
 
 <nav class="nav" aria-label="Navigasi utama"><div class="nav-inner">
@@ -420,51 +473,58 @@ Dilengkapi AI Speaking Partner (suara & teks), Latihan Napas Tenang, dan Insight
 <script>
 const STORAGE_KEY='reflectMeData_v1';
 const API_KEY_STORAGE='reflectMe_geminiKey';
+const SPEAKING_PREF_STORAGE='reflectMe_speakingPrefs';
+const GEMINI_MODELS=['gemini-2.5-flash-lite','gemini-2.5-flash','gemini-2.0-flash'];
 const moods=[{emoji:'😔',label:'Kurang baik',msg:'Tidak apa-apa jika hari ini terasa berat. Kita bisa mulai dari satu hal kecil.'},{emoji:'😐',label:'Biasa saja',msg:'Hari yang biasa juga tetap berarti. Apa satu hal yang ingin kamu lakukan?'},{emoji:'🙂',label:'Baik',msg:'Senang mendengar itu! Mari manfaatkan energi hari ini.'},{emoji:'😊',label:'Bahagia',msg:'Semoga ada banyak momen baik yang bisa kamu nikmati hari ini.'},{emoji:'🥰',label:'Sangat baik',msg:'Simpan momen ini. Kamu sedang merasakan sesuatu yang baik.'}];
 const affirmations=['Kamu tidak harus melakukan semuanya. Mulailah dari satu hal.','Istirahat juga bagian dari perjalanan.','Kemajuan kecil tetaplah kemajuan.','Tidak harus sempurna untuk menjadi berarti.','Kamu boleh menyesuaikan rencanamu.','Beri dirimu ruang untuk bertumbuh.'];
 let data={tasks:[],habits:[],moods:[],journals:[],gratitudes:[],weekly:[],focusSessions:[],goals:[],savedPhrases:[],speakingTurns:0};
 let selectedMood=null,timerInterval=null,timerRemaining=0,timerRunning=false,timerEndAt=null,timerTaskName='';
-let breathInterval=null,breathTimeout=null;
+let breathTimeout=null;
 
 const speakingScenarios={
   daily:{
     opening:"Hi there! It's great to talk with you today. How has your day been going so far?",
+    hints:["It's been going pretty well! I finished some work and now I'm taking a short break.","Today was a bit busy, so I'm glad I have some quiet time to practice English now."],
     prompts:[
-      {reply:"That sounds interesting! What is one small thing you are looking forward to later today?",tip:"Try answering with: 'I am looking forward to + [verb-ing/noun]' (e.g., 'I'm looking forward to relaxing tonight.')."},
-      {reply:"I totally understand. When you have free time on weekends, how do you usually recharge?",tip:"Natural phrasing: 'To recharge, I usually spend time...' or 'I like to unwind by...'"},
-      {reply:"Nice! Do you prefer staying indoors with a good book or going out for a walk?",tip:"Try giving a reason using 'because' or 'since' to extend your sentence."}
+      {reply:"That sounds interesting! What is one small thing you are looking forward to later today?",tip:"Gunakan pola 'I am looking forward to + verb-ing' (contoh: 'I'm looking forward to relaxing tonight.').",hints:["I'm looking forward to having a warm dinner and resting early.","I'm looking forward to watching my favorite show after finishing my tasks."]},
+      {reply:"I totally understand. When you have free time on weekends, how do you usually recharge?",tip:"Ungkapan natural: 'To recharge, I usually spend time...' atau 'I like to unwind by...'",hints:["To recharge, I usually stay home, listen to music, and get enough sleep.","I like to unwind by going for a slow walk and grabbing a cup of coffee."]},
+      {reply:"Nice! Do you prefer staying indoors with a good book or going out for a walk?",tip:"Tambahkan alasan dengan 'because' atau 'since' agar kalimatmu lebih mengalir.",hints:["I prefer staying indoors because it feels peaceful and cozy.","I enjoy going out for a walk since fresh air helps me clear my mind."]}
     ]
   },
   work:{
     opening:"Welcome! Thanks for joining today. Could you tell me a little bit about your current role or main strengths?",
+    hints:["I have strong attention to detail and enjoy organizing data and workflows efficiently.","I'm currently focusing on improving my communication and problem-solving skills at work."],
     prompts:[
-      {reply:"Great summary! How do you usually prioritize your tasks when you have multiple deadlines at once?",tip:"Useful structure: 'First, I assess urgency, and then I break the work into smaller milestones.'"},
-      {reply:"That's a solid approach. Can you share a situation where you solved a tricky problem under pressure?",tip:"Use the STAR pattern briefly: Situation, Action you took, and the Result."},
-      {reply:"Impressive! What kind of work environment helps you stay most productive and motivated?",tip:"Try: 'I thrive in an environment where communication is clear and constructive.'"}
+      {reply:"Great summary! How do you usually prioritize your tasks when you have multiple deadlines at once?",tip:"Struktur rapi: 'First, I assess urgency, and then I break the work into smaller milestones.'",hints:["First, I list everything by urgency, then I focus on the highest-impact task first.","I usually break big deadlines into smaller daily steps so nothing gets missed."]},
+      {reply:"That's a solid approach. Can you share a situation where you solved a tricky problem under pressure?",tip:"Gunakan pola singkat STAR: Situation, Action yang kamu ambil, dan Result-nya.",hints:["When we faced a tight deadline, I double-checked the data early and prevented errors.","I stayed calm, communicated clearly with the team, and finished the report on time."]},
+      {reply:"Impressive! What kind of work environment helps you stay most productive and motivated?",tip:"Coba ungkapkan: 'I thrive in an environment where communication is clear and constructive.'",hints:["I thrive in a supportive environment where expectations and feedback are clear.","I stay most productive when there is a good balance between teamwork and deep focus."]}
     ]
   },
   advisor:{
     opening:"Hello! Thanks for reaching out to our academy today. Are you looking for a program for yourself or for your child?",
+    hints:["Hi! I'm actually looking for a beginner sports program for my child.","Hello! I'd like to learn more about the classes you offer for kids."],
     prompts:[
-      {reply:"Got it! What main goals would you like to achieve through our training program over the next few months?",tip:"Advisor tip: Mirror the parent's goal warmly, e.g., 'Building confidence and consistency is a wonderful goal.'"},
-      {reply:"That makes complete sense. Would weekday afternoons or weekend mornings fit your schedule better?",tip:"Polite scheduling phrase: 'We have flexible slots available on both weekdays and weekends.'"},
-      {reply:"Wonderful! Would you like me to arrange a trial session so you can experience the class firsthand?",tip:"Closing call-to-action: 'I would be happy to reserve a trial spot for you this week.'"}
+      {reply:"Got it! What main goals would you like to achieve through our training program over the next few months?",tip:"Tips Advisor: Cerminkan tujuan dengan hangat, misal 'Building confidence and consistency is a wonderful goal.'",hints:["We mainly want to build confidence, physical coordination, and healthy habits.","I hope my child can stay active, make friends, and enjoy learning new skills."]},
+      {reply:"That makes complete sense. Would weekday afternoons or weekend mornings fit your schedule better?",tip:"Frasa penjadwalan sopan: 'We have flexible slots available on both weekdays and weekends.'",hints:["Weekend mornings would work much better for our family schedule.","Weekday afternoons around 4 PM would be ideal for us."]},
+      {reply:"Wonderful! Would you like me to arrange a trial session so you can experience the class firsthand?",tip:"Ajakan penutup: 'I would be happy to reserve a trial spot for you this week.'",hints:["Yes, please! A trial session sounds like a great way to get started.","That would be wonderful. How do we book a trial spot for this Saturday?"]}
     ]
   },
   travel:{
     opening:"Good afternoon! Welcome to Bloom Cafe. What can I get started for you today?",
+    hints:["Hi! Could I get a medium iced latte with less sugar, please?","Good afternoon! I'd like to order a hot chocolate and a croissant, please."],
     prompts:[
-      {reply:"Sure thing! Would you like that hot or iced, and what size would you prefer?",tip:"Polite ordering: 'Could I have a medium iced latte with less sugar, please?'"},
-      {reply:"Coming right up. Would you like to try any of our freshly baked pastries with that?",tip:"Polite decline or accept: 'No thank you, just the drink for today.' or 'Yes, I'll take a croissant.'"},
-      {reply:"Your total is five dollars. Will you be paying by card or cash today?",tip:"Natural response: 'I'll pay by card, thank you!'"}
+      {reply:"Sure thing! Would you like that hot or iced, and what size would you prefer?",tip:"Pemesanan sopan: 'Could I have a medium iced latte with less sugar, please?'",hints:["I'd like it iced, in a medium size, please.","Make it hot and regular size, thank you."]},
+      {reply:"Coming right up. Would you like to try any of our freshly baked pastries with that?",tip:"Menolak/menerima sopan: 'No thank you, just the drink for today.' atau 'Yes, I'll take a croissant.'",hints:["No thank you, just the drink for today.","Sure, I'll also take one almond croissant, please."]},
+      {reply:"Your total is five dollars. Will you be paying by card or cash today?",tip:"Jawaban natural: 'I'll pay by card, thank you!'",hints:["I'll pay by card, thank you!","Here's cash. Keep the change, please."]}
     ]
   },
   reflection:{
     opening:"Hey, take a deep breath. If you could describe how you're feeling right now in one or two sentences, what would you say?",
+    hints:["I feel a bit tired today, but I'm grateful that I still showed up for myself.","I'm feeling calm and hopeful right now, ready to take things one step at a time."],
     prompts:[
-      {reply:"Thank you for sharing that honestly. What is one thing you accomplished recently that you feel proud of?",tip:"Self-kindness phrase: 'Even though it was a small step, I'm proud that I stayed consistent.'"},
-      {reply:"That really matters. What is one gentle habit you want to focus on tomorrow?",tip:"Try: 'Tomorrow, I want to focus on taking things one step at a time.'"},
-      {reply:"You're doing great. Remember to be kind to yourself today!",tip:"Closing affirmation: 'Thank you, I appreciate the reminder.'"}
+      {reply:"Thank you for sharing that honestly. What is one thing you accomplished recently that you feel proud of?",tip:"Kalimat apresiasi diri: 'Even though it was a small step, I'm proud that I stayed consistent.'",hints:["Even though it was a small step, I'm proud that I stayed consistent with my habits.","I'm proud that I finished my tasks today without being too hard on myself."]},
+      {reply:"That really matters. What is one gentle habit you want to focus on tomorrow?",tip:"Coba: 'Tomorrow, I want to focus on taking things one step at a time.'",hints:["Tomorrow, I want to focus on drinking more water and taking short breaks.","I'd like to start my morning calmly and practice speaking for five minutes."]},
+      {reply:"You're doing great. Remember to be kind to yourself today!",tip:"Penutup positif: 'Thank you, I really appreciate the reminder.'",hints:["Thank you, I really appreciate the reminder.","Thanks for listening! Talking about it helped me feel lighter."]}
     ]
   }
 };
@@ -493,9 +553,10 @@ function load(){
       };
     }
   }catch(e){console.warn('Data tidak dapat dibaca',e)}
-  const savedKey=localStorage.getItem(API_KEY_STORAGE)||'';
+  const savedKey=(localStorage.getItem(API_KEY_STORAGE)||'').replace(/^["'\s]+|["'\s]+$/g,'');
   const keyInput=document.getElementById('geminiApiKey');
   if(keyInput)keyInput.value=savedKey;
+  loadSpeakingPrefs();
   updateSpeakingModeBadge();
 }
 function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));return true}catch(e){toast('Penyimpanan gagal. Ruang browser mungkin tidak tersedia.');return false}}
@@ -522,36 +583,107 @@ function init(){
   document.getElementById('moodNote').value=data.moods.find(m=>m.date===today())?.note||'';
 }
 
-/* AI SPEAKING PARTNER */
+/* ADAPTIVE AI SPEAKING PARTNER */
+function loadSpeakingPrefs(){
+  try{
+    const p=JSON.parse(localStorage.getItem(SPEAKING_PREF_STORAGE)||'{}');
+    if(p.level&&document.getElementById('speakingLevel'))document.getElementById('speakingLevel').value=p.level;
+    if(p.correction&&document.getElementById('correctionStyle'))document.getElementById('correctionStyle').value=p.correction;
+    if(p.rate&&document.getElementById('speakingRate'))document.getElementById('speakingRate').value=p.rate;
+    if(typeof p.autoSpeak==='boolean'&&document.getElementById('autoSpeakToggle'))document.getElementById('autoSpeakToggle').checked=p.autoSpeak;
+    if(typeof p.autoSend==='boolean'&&document.getElementById('autoSendVoice'))document.getElementById('autoSendVoice').checked=p.autoSend;
+  }catch(_){}
+}
+function saveSpeakingPrefs(){
+  const prefs={
+    level:document.getElementById('speakingLevel')?.value||'intermediate',
+    correction:document.getElementById('correctionStyle')?.value||'gentle',
+    rate:document.getElementById('speakingRate')?.value||'1',
+    autoSpeak:Boolean(document.getElementById('autoSpeakToggle')?.checked),
+    autoSend:Boolean(document.getElementById('autoSendVoice')?.checked)
+  };
+  localStorage.setItem(SPEAKING_PREF_STORAGE,JSON.stringify(prefs));
+}
 function saveApiKey(){
-  const val=document.getElementById('geminiApiKey').value.trim();
+  const raw=document.getElementById('geminiApiKey').value;
+  const val=raw.replace(/^["'\s]+|["'\s]+$/g,'');
   if(!val){toast('Masukkan API Key terlebih dahulu.');return;}
+  document.getElementById('geminiApiKey').value=val;
   localStorage.setItem(API_KEY_STORAGE,val);
   updateSpeakingModeBadge();
+  document.getElementById('apiTestStatus').textContent='Key tersimpan. Klik "Uji Koneksi" untuk memastikan aktif.';
   toast('Gemini API Key tersimpan secara lokal.');
 }
 function clearApiKey(){
   localStorage.removeItem(API_KEY_STORAGE);
   document.getElementById('geminiApiKey').value='';
+  document.getElementById('apiTestStatus').textContent='';
   updateSpeakingModeBadge();
   toast('API Key dihapus. Beralih ke mode simulasi.');
 }
+async function testApiKey(){
+  const raw=document.getElementById('geminiApiKey').value;
+  const val=raw.replace(/^["'\s]+|["'\s]+$/g,'');
+  const statusEl=document.getElementById('apiTestStatus');
+  if(!val){statusEl.textContent='Tempel API Key terlebih dahulu.';return;}
+  document.getElementById('geminiApiKey').value=val;
+  localStorage.setItem(API_KEY_STORAGE,val);
+  updateSpeakingModeBadge();
+  statusEl.textContent='Menguji koneksi ke Gemini...';
+  try{
+    const res=await callGeminiWithFallback(val,'Reply with valid JSON: {"reply":"Connected!","better":"","feedback":"OK"}');
+    statusEl.textContent=`Berhasil terhubung (${res.model}). Siap dipakai latihan!`;
+    toast('Koneksi Gemini AI berhasil!');
+  }catch(err){
+    statusEl.textContent=`Gagal terhubung: ${err.message}`;
+  }
+}
 function updateSpeakingModeBadge(){
-  const hasKey=Boolean(localStorage.getItem(API_KEY_STORAGE));
+  const hasKey=Boolean((localStorage.getItem(API_KEY_STORAGE)||'').replace(/^["'\s]+|["'\s]+$/g,''));
   const el=document.getElementById('speakingModeBadge');
   if(el){
+    el.className='badge-dot'+(hasKey?'':' offline');
     el.textContent=hasKey
-      ?'Mode Gemini AI Aktif (Percakapan bebas + koreksi natural)'
-      :'Mode Simulasi Terpandu (Tambahkan Gemini API Key untuk obrolan bebas)';
+      ?'Mode Gemini AI Aktif (Koreksi & Dialog Adaptif)'
+      :'Mode Simulasi Terpandu (Isi API Key untuk dialog AI bebas)';
   }
+}
+function updateHintBox(hintsList){
+  const content=document.getElementById('hintContent');
+  if(!content)return;
+  const list=Array.isArray(hintsList)&&hintsList.length?hintsList:["I agree with you, and I think it's a great idea.","Could you tell me a little more about that?"];
+  content.innerHTML=list.map(h=>`
+    <div class="row between" style="padding:5px 0;border-bottom:1px dashed var(--border)">
+      <span>"${esc(h)}"</span>
+      <div class="row" style="gap:4px">
+        <button type="button" class="iconbtn" title="Dengarkan contoh" onclick="speakText(${JSON.stringify(h)})">🔊</button>
+        <button type="button" class="btn ghost small" onclick="useHint(${JSON.stringify(h)})">Pakai</button>
+      </div>
+    </div>
+  `).join('');
+}
+function toggleHintDrawer(){
+  const d=document.getElementById('hintDrawer');
+  if(!d)return;
+  d.style.display=d.style.display==='none'?'block':'none';
+}
+function useHint(text){
+  const inp=document.getElementById('speakingInput');
+  if(inp){inp.value=text;inp.focus();}
+  document.getElementById('hintDrawer').style.display='none';
 }
 function startSpeakingScenario(speakIntro=true){
   const topic=document.getElementById('speakingTopic')?.value||'daily';
   const sc=speakingScenarios[topic]||speakingScenarios.daily;
   scenarioStep=0;
-  speakingHistory=[{role:'ai',text:sc.opening,tip:'Klik ikon speaker untuk mendengar pengucapan, lalu balas dalam bahasa Inggris.'}];
+  speakingHistory=[{
+    role:'ai',
+    text:sc.opening,
+    feedback:'Mulai dengan menjawab pertanyaan di atas dalam bahasa Inggris. Kamu bisa klik "💡 Ide jawaban" jika butuh inspirasi.'
+  }];
+  updateHintBox(sc.hints);
   renderSpeakingChat();
-  if(speakIntro)speakText(sc.opening);
+  if(speakIntro&&document.getElementById('autoSpeakToggle')?.checked)speakText(sc.opening);
 }
 function resetSpeakingChat(){
   if(window.speechSynthesis)window.speechSynthesis.cancel();
@@ -561,17 +693,45 @@ function resetSpeakingChat(){
 function renderSpeakingChat(){
   const box=document.getElementById('speakingChat');
   if(!box)return;
-  box.innerHTML=speakingHistory.map((m,idx)=>`
-    <div class="msg ${m.role}">
-      <div class="msg-meta">
-        <strong>${m.role==='ai'?'AI Partner':'Kamu'}</strong>
-        ${m.role==='ai'?`<button type="button" class="iconbtn" title="Dengarkan" onclick="speakTextByIdx(${idx})">🔊</button>`:''}
+  box.innerHTML=speakingHistory.map((m,idx)=>{
+    if(m.role==='user'){
+      return `
+        <div class="msg user">
+          <div class="msg-meta">
+            <strong>Kamu</strong>
+            <button type="button" class="iconbtn" title="Dengarkan ucapanmu" onclick="speakTextByIdx(${idx})">🔊</button>
+          </div>
+          <div>${esc(m.text)}</div>
+        </div>
+      `;
+    }
+    const hasCorrection=Boolean(m.better&&m.better.trim());
+    return `
+      <div class="msg ai">
+        <div class="msg-meta">
+          <strong>AI Partner</strong>
+          <button type="button" class="iconbtn" title="Dengarkan balasan" onclick="speakTextByIdx(${idx})">🔊</button>
+        </div>
+        <div>${esc(m.text)}</div>
+        ${(hasCorrection||m.feedback)?`
+          <div class="feedback-card ${m.isFallback?'warn':''}">
+            ${hasCorrection?`
+              <div class="fb-label">Versi lebih natural untuk kalimatmu:</div>
+              <div class="fb-better">
+                <span>"${esc(m.better)}"</span>
+                <button type="button" class="iconbtn" title="Dengarkan versi natural" onclick="speakText(${JSON.stringify(m.better)})">🔊</button>
+              </div>
+            `:''}
+            ${m.feedback?`<div>💡 ${esc(m.feedback)}</div>`:''}
+          </div>
+        `:''}
+        <div class="msg-actions">
+          ${hasCorrection?`<button type="button" class="btn secondary small" onclick="saveBetterPhrase(${idx})">+ Simpan koreksi</button>`:''}
+          <button type="button" class="btn ghost small" onclick="savePhraseFromChat(${idx})">+ Simpan balasan AI</button>
+        </div>
       </div>
-      <div>${esc(m.text)}</div>
-      ${m.tip?`<div class="msg-tip">💡 ${esc(m.tip)}</div>`:''}
-      ${m.role==='ai'?`<div class="msg-actions"><button type="button" class="btn ghost small" onclick="savePhraseFromChat(${idx})">+ Simpan frasa</button></div>`:''}
-    </div>
-  `).join('');
+    `;
+  }).join('');
   box.scrollTop=box.scrollHeight;
 }
 function speakTextByIdx(idx){
@@ -610,7 +770,12 @@ function toggleMic(){
     const transcript=event.results[0][0].transcript;
     const inp=document.getElementById('speakingInput');
     inp.value=(inp.value?inp.value+' ':'')+transcript;
-    document.getElementById('micStatus').textContent='Suara tertangkap. Periksa teks lalu klik Kirim.';
+    if(document.getElementById('autoSendVoice')?.checked){
+      document.getElementById('micStatus').textContent='Mengirim ucapanmu...';
+      sendSpeakingMessage();
+    }else{
+      document.getElementById('micStatus').textContent='Suara tertangkap. Periksa teks lalu klik Kirim.';
+    }
   };
   recognition.onerror=()=>{
     document.getElementById('micStatus').textContent='Suara tidak tertangkap jelas. Coba ulangi atau ketik langsung.';
@@ -621,6 +786,59 @@ function toggleMic(){
     document.getElementById('micBtn').textContent='🎙 Bicara';
   };
   recognition.start();
+}
+function parseGeminiJson(rawText){
+  const cleaned=String(rawText||'').replace(/^```json\s*|\s*```$/gi,'').trim();
+  try{
+    return JSON.parse(cleaned);
+  }catch(_){
+    const match=cleaned.match(/\{[\s\S]*\}/);
+    if(match)return JSON.parse(match[0]);
+    throw new Error('Format respons AI tidak terbaca');
+  }
+}
+async function callGeminiWithFallback(apiKey,prompt){
+  let lastError='Tidak ada respons dari server';
+  for(const model of GEMINI_MODELS){
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        contents:[{parts:[{text:prompt}]}],
+        generationConfig:{temperature:0.7,responseMimeType:'application/json'}
+      })
+    });
+    if(res.ok){
+      const json=await res.json();
+      const raw=json.candidates?.[0]?.content?.parts?.[0]?.text||'';
+      return {data:parseGeminiJson(raw),model};
+    }
+    let detail='';
+    try{
+      const errBody=await res.json();
+      detail=errBody?.error?.message||'';
+    }catch(_){}
+    lastError=`HTTP ${res.status}${detail?' - '+detail:''}`;
+    if(res.status===404||res.status===400||res.status===429||res.status>=500){
+      continue;
+    }
+    break;
+  }
+  throw new Error(lastError);
+}
+function evaluateLocalSentence(text,level){
+  const clean=text.trim();
+  const words=clean.split(/\s+/).filter(Boolean);
+  let better='';
+  if(/i am agree/i.test(clean))better=clean.replace(/i am agree/gi,'I agree');
+  else if(/i very like/i.test(clean))better=clean.replace(/i very like/gi,'I really like');
+  else if(/more better/i.test(clean))better=clean.replace(/more better/gi,'much better');
+  else if(/datas/i.test(clean))better=clean.replace(/datas/gi,'data');
+  else if(words.length<=3&&level!=='beginner')better=`${clean.replace(/[.!?]+$/,'')}, because it helps me stay focused.`;
+
+  if(better)return {better,note:'Perhatikan struktur frasa di atas agar terdengar lebih natural saat diucapkan.'};
+  if(words.length<5)return {better:'',note:`Bagus (${words.length} kata)! Coba tambahkan alasan menggunakan "because" atau "so" agar lebih mengalir.`};
+  return {better:'',note:`Kalimat sudah jelas dan alami (${words.length} kata). Pertahankan ritme bicaramu!`};
 }
 async function sendSpeakingMessage(){
   const inp=document.getElementById('speakingInput');
@@ -636,61 +854,92 @@ async function sendSpeakingMessage(){
   const btn=document.getElementById('sendSpeakingBtn');
   btn.disabled=true;btn.textContent='...';
 
-  const apiKey=localStorage.getItem(API_KEY_STORAGE);
+  const apiKey=(localStorage.getItem(API_KEY_STORAGE)||'').replace(/^["'\s]+|["'\s]+$/g,'');
   const topic=document.getElementById('speakingTopic')?.value||'daily';
+  const level=document.getElementById('speakingLevel')?.value||'intermediate';
+  const corrStyle=document.getElementById('correctionStyle')?.value||'gentle';
+  const autoSpeak=Boolean(document.getElementById('autoSpeakToggle')?.checked);
 
   try{
     if(apiKey){
-      const contextLines=speakingHistory.slice(-6).map(m=>`${m.role==='ai'?'Partner':'User'}: ${m.text}`).join('\n');
-      const prompt=`You are a warm, encouraging English conversation partner for topic "${topic}".
-Reply naturally to the user's last message in 1-2 short conversational sentences.
-Also provide a brief, gentle tip or more natural phrasing suggestion in English/Indonesian if helpful.
-Return ONLY valid JSON with keys: "reply" (string) and "tip" (string).
-Conversation:\n${contextLines}`;
+      const contextLines=speakingHistory.slice(-6).map(m=>`${m.role==='ai'?'Partner':'User'}: ${m.text}`).join('
+');
+      const levelGuide={
+        beginner:'Use simple, clear A2-B1 English vocabulary and short encouraging sentences.',
+        intermediate:'Use natural, everyday B1-B2 conversational English.',
+        advanced:'Use polished, idiomatic B2-C1 English with nuanced follow-up questions.'
+      }[level];
+      const corrGuide={
+        gentle:'If the user made noticeable grammar/phrasing mistakes, provide a natural corrected version in "better" (or empty string "" if already natural) and 1 short encouraging explanation in Indonesian in "feedback".',
+        detailed:'Carefully polish the user sentence for grammar, tense, and native-like phrasing in "better", and explain the specific improvement clearly in Indonesian in "feedback".',
+        minimal:'Only fill "better" if the meaning is unclear; keep "feedback" very brief in Indonesian focusing on fluency.'
+      }[corrStyle];
 
-      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
-          contents:[{parts:[{text:prompt}]}],
-          generationConfig:{temperature:0.7,responseMimeType:'application/json'}
-        })
-      });
-      if(!res.ok)throw new Error('API error');
-      const json=await res.json();
-      const raw=json.candidates?.[0]?.content?.parts?.[0]?.text||'{}';
-      const parsed=JSON.parse(raw);
-      const reply=parsed.reply||"That's great! Could you tell me a bit more about that?";
-      const tip=parsed.tip||"Keep going! Try adding one more detail to expand your idea.";
-      speakingHistory.push({role:'ai',text:reply,tip});
+      const prompt=`You are an adaptive, supportive English speaking partner on topic "${topic}".
+${levelGuide}
+${corrGuide}
+Continue the conversation naturally in 1-2 sentences ending with an engaging follow-up question in "reply".
+Also provide 2 short sample replies the user could say next in "next_hints" (array of 2 English strings).
+Return ONLY valid JSON with keys: "reply" (string), "better" (string), "feedback" (string), and "next_hints" (array of strings).
+Conversation:
+${contextLines}`;
+
+      const result=await callGeminiWithFallback(apiKey,prompt);
+      const reply=result.data.reply||"That's great! Could you tell me a bit more about that?";
+      const better=typeof result.data.better==='string'?result.data.better.trim():'';
+      const feedback=result.data.feedback||"Kalimatmu sudah tersampaikan dengan baik. Lanjutkan!";
+      if(Array.isArray(result.data.next_hints)&&result.data.next_hints.length)updateHintBox(result.data.next_hints);
+      speakingHistory.push({role:'ai',text:reply,better,feedback});
       renderSpeakingChat();
-      speakText(reply);
+      if(autoSpeak)speakText(reply);
     }else{
       const sc=speakingScenarios[topic]||speakingScenarios.daily;
       const stepObj=sc.prompts[scenarioStep%sc.prompts.length];
       scenarioStep++;
-      const wordCount=text.split(/\s+/).filter(Boolean).length;
-      const fluencyNote=wordCount<4
-        ?`Kalimatmu singkat (${wordCount} kata). ${stepObj.tip}`
-        :`Bagus (${wordCount} kata)! ${stepObj.tip}`;
-      speakingHistory.push({role:'ai',text:stepObj.reply,tip:fluencyNote});
+      const evalRes=evaluateLocalSentence(text,level);
+      updateHintBox(stepObj.hints||sc.hints);
+      speakingHistory.push({
+        role:'ai',
+        text:stepObj.reply,
+        better:evalRes.better,
+        feedback:`${evalRes.note} (${stepObj.tip})`
+      });
       renderSpeakingChat();
-      speakText(stepObj.reply);
+      if(autoSpeak)speakText(stepObj.reply);
     }
   }catch(e){
-    const fallback="I appreciate you sharing that! Tell me more—what happened next?";
-    speakingHistory.push({role:'ai',text:fallback,tip:'Koneksi AI sedang terkendala, beralih ke balasan latihan standar.'});
+    const sc=speakingScenarios[topic]||speakingScenarios.daily;
+    const stepObj=sc.prompts[scenarioStep%sc.prompts.length];
+    scenarioStep++;
+    const evalRes=evaluateLocalSentence(text,level);
+    const reason=e?.message?` [${e.message}]`:'';
+    speakingHistory.push({
+      role:'ai',
+      text:stepObj.reply,
+      better:evalRes.better,
+      feedback:`Mode cadangan aktif${reason}. ${evalRes.note}`,
+      isFallback:true
+    });
     renderSpeakingChat();
-    speakText(fallback);
+    if(autoSpeak)speakText(stepObj.reply);
   }finally{
     btn.disabled=false;btn.textContent='Kirim';
   }
+}
+function saveBetterPhrase(idx){
+  const item=speakingHistory[idx];
+  if(!item||!item.better)return;
+  if(data.savedPhrases.some(p=>p.text===item.better)){toast('Kalimat ini sudah tersimpan.');return;}
+  data.savedPhrases.unshift({id:id(),text:item.better,tip:item.feedback||'Koreksi natural',date:today()});
+  persist();
+  renderSavedPhrases();
+  toast('Kalimat natural disimpan ke daftar latihan.');
 }
 function savePhraseFromChat(idx){
   const item=speakingHistory[idx];
   if(!item)return;
   if(data.savedPhrases.some(p=>p.text===item.text)){toast('Frasa ini sudah tersimpan.');return;}
-  data.savedPhrases.unshift({id:id(),text:item.text,tip:item.tip||'',date:today()});
+  data.savedPhrases.unshift({id:id(),text:item.text,tip:item.feedback||'',date:today()});
   persist();
   renderSavedPhrases();
   toast('Frasa disimpan ke daftar latihan.');
@@ -717,7 +966,7 @@ function renderSavedPhrases(){
       </div>
       ${p.tip?`<small style="display:block;margin-top:4px">${esc(p.tip)}</small>`:''}
     </div>
-  `).join('')||'<div class="empty">Belum ada frasa tersimpan.<br>Klik "+ Simpan frasa" pada balasan AI.</div>';
+  `).join('')||'<div class="empty">Belum ada frasa tersimpan.<br>Simpan koreksi atau balasan AI untuk dipelajari ulang.</div>';
 }
 
 /* BREATHING EXERCISE */
