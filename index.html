@@ -862,8 +862,7 @@ async function sendSpeakingMessage(){
 
   try{
     if(apiKey){
-      const contextLines=speakingHistory.slice(-6).map(m=>`${m.role==='ai'?'Partner':'User'}: ${m.text}`).join('
-');
+      const contextLines=speakingHistory.slice(-6).map(m=>`${m.role==='ai'?'Partner':'User'}: ${m.text}`).join('\n');
       const levelGuide={
         beginner:'Use simple, clear A2-B1 English vocabulary and short encouraging sentences.',
         intermediate:'Use natural, everyday B1-B2 conversational English.',
