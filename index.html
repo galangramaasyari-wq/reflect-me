@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="application-name" content="Reflect Me">
 <title>Reflect Me — Web App Edition</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='120' fill='%23f7d6e5'/%3E%3Ccircle cx='256' cy='256' r='175' fill='%23fff8fb'/%3E%3Ctext x='256' y='320' font-size='210' text-anchor='middle'%3E%F0%9F%8C%B7%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link id="appleTouchIcon" rel="apple-touch-icon" href="./icon-192.png">
 <link id="webManifest" rel="manifest" href="./manifest.json">
 <style>
@@ -84,8 +84,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:25px 0}
 <body>
 <!--
 REFLECT ME — VERSI WEB APP & HOME SCREEN
-Diperbarui dengan Web App Manifest dinamis, ikon layar depan (Apple Touch Icon & PWA Icon),
-perbaikan statistik tujuan pada tab "Saya", serta timer fokus berbasis timestamp agar tetap akurat.
+Diperbarui dengan Web App Manifest statis, ikon layar depan (Apple Touch Icon & PWA Icon),
+service worker (sw.js), perbaikan statistik tujuan pada tab "Saya", serta timer fokus berbasis timestamp.
 -->
 <div class="app">
 <header class="top">
@@ -236,8 +236,8 @@ perbaikan statistik tujuan pada tab "Saya", serta timer fokus berbasis timestamp
     <p style="margin:0 0 10px">Aplikasi ini sudah dilengkapi ikon 🌷 dan tampilan layar penuh (<em>standalone</em>) saat ditambahkan ke Layar Depan HP.</p>
     <div class="embed-note">
       <strong>Cara pasang:</strong><br>
-      • <strong>Android (Chrome):</strong> Ketuk menu <strong>⋮</strong> di kanan atas → pilih <strong>Tambahkan ke layar utama</strong> / <strong>Instal aplikasi</strong>.<br>
-      • <strong>iPhone (Safari):</strong> Ketuk tombol <strong>Bagikan (Share)</strong> di bawah → pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.<br>
+- <strong>Android (Chrome):</strong> Ketuk menu <strong>⋮</strong> di kanan atas → pilih <strong>Tambahkan ke layar utama</strong> / <strong>Instal aplikasi</strong>.<br>
+- <strong>iPhone (Safari):</strong> Ketuk tombol <strong>Bagikan (Share)</strong> di bawah → pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.<br>
       <span class="muted">Catatan: Gunakan satu pintu akses yang sama (misalnya selalu buka dari ikon layar depan) agar penyimpanan lokal tetap menyatu, dan lakukan ekspor data secara berkala.</span>
     </div>
   </div>
@@ -325,53 +325,12 @@ let data={tasks:[],habits:[],moods:[],journals:[],gratitudes:[],weekly:[],focusS
 let selectedMood=null,timerInterval=null,timerRemaining=0,timerRunning=false,timerEndAt=null,timerTaskName='';
 
 function setupPwaAssets(){
-  try{
-    const canvas=document.createElement('canvas');
-    canvas.width=512;canvas.height=512;
-    const ctx=canvas.getContext('2d');
-    if(ctx){
-      ctx.fillStyle='#f7d6e5';
-      ctx.beginPath();
-      if(ctx.roundRect){ctx.roundRect(0,0,512,512,115);}else{ctx.rect(0,0,512,512);}
-      ctx.fill();
-
-      ctx.fillStyle='#fff8fb';
-      ctx.beginPath();
-      ctx.arc(256,256,182,0,Math.PI*2);
-      ctx.fill();
-
-      ctx.strokeStyle='#efb6cc';
-      ctx.lineWidth=10;
-      ctx.stroke();
-
-      ctx.font='210px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-      ctx.textAlign='center';
-      ctx.textBaseline='middle';
-      ctx.fillText('🌷',256,272);
-
-      const pngIcon=canvas.toDataURL('image/png');
-      const appleIconEl=document.getElementById('appleTouchIcon');
-      if(appleIconEl)appleIconEl.href=pngIcon;
-
-      const manifestObj={
-        name:'Reflect Me',
-        short_name:'Reflect Me',
-        description:'Teman bertumbuh dan refleksi harian.',
-        start_url:window.location.href.split('#')[0],
-        display:'standalone',
-        orientation:'portrait',
-        background_color:'#fff8fb',
-        theme_color:'#d98baa',
-        icons:[
-          {src:pngIcon,sizes:'512x512',type:'image/png',purpose:'any maskable'}
-        ]
-      };
-      const manifestBlob=new Blob([JSON.stringify(manifestObj)],{type:'application/manifest+json'});
-      const manifestEl=document.getElementById('webManifest');
-      if(manifestEl)manifestEl.href=URL.createObjectURL(manifestBlob);
-    }
-  }catch(e){
-    console.warn('Inisialisasi ikon/manifest dilewati',e);
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',()=>{
+      navigator.serviceWorker.register('./sw.js').catch(err=>{
+        console.warn('Registrasi service worker gagal:',err);
+      });
+    });
   }
 }
 
