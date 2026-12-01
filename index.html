@@ -81,8 +81,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:25px 0}
 .mood-history-row:last-child{border:0}
 
 /* Redesigned AI Speaking Partner */
+.sp-mode-switcher{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mode-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:11px 13px;border-radius:15px;border:1.5px solid var(--border);background:#fff8fb;color:var(--text)}
+.mode-card strong{font-size:13.5px;color:var(--deep)}
+.mode-card small{font-size:11.5px;line-height:1.35}
+.mode-card.active{background:var(--pink);border-color:var(--accent)}
+.live-banner{margin-top:10px;padding:10px 13px;border-radius:14px;background:#fff1f5;border:1px solid var(--rose);font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.live-interim{margin-top:6px;padding:8px 12px;border-radius:12px;background:white;border:1px dashed var(--rose);font-size:12.5px;color:var(--deep);min-height:34px}
 .sp-toolbar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
-@media(max-width:600px){.sp-toolbar{grid-template-columns:1fr}}
+@media(max-width:600px){.sp-toolbar,.sp-mode-switcher{grid-template-columns:1fr}}
 .sp-status-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff8fb;border:1px solid var(--border);padding:10px 14px;border-radius:14px;margin-top:12px;font-size:12.5px}
 .badge-dot{display:inline-flex;align-items:center;gap:6px;font-weight:650;color:var(--deep)}
 .badge-dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green)}
@@ -109,9 +116,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:25px 0}
 </head>
 <body>
 <!--
-REFLECT ME — VERSI WEB APP 1.5
-Pembaruan: Rombak total Speaking Partner (koreksi grammar & naturalness per giliran bicara,
-pilihan level CEFR, gaya koreksi adaptif, bantuan ide jawaban, auto-play suara AI, dan auto-fallback model Gemini).
+REFLECT ME — VERSI WEB APP 1.6
+Pembaruan: Mode interaksi Speaking ganda (Mode Percakapan Terpisah per giliran kirim & Mode Real-Time
+dengan deteksi jeda bicara otomatis / tangan bebas, serta opsi jeda respons AI di mode terpisah).
 -->
 <div class="app">
 <header class="top">
@@ -206,7 +213,7 @@ pilihan level CEFR, gaya koreksi adaptif, bantuan ide jawaban, auto-play suara A
 
 <section id="speaking" class="page">
   <h1 class="page-title">Speaking Partner</h1>
-  <p class="subtitle">Latihan bicara bahasa Inggris dengan koreksi kalimat langsung & umpan balik yang menyesuaikan levelmu.</p>
+  <p class="subtitle">Pilih mode percakapan terpisah (tanggapan setelah kirim) atau mode real-time (aliran bicara & respons otomatis).</p>
   <div class="grid">
     <div class="stack">
       <div class="card">
@@ -218,6 +225,28 @@ pilihan level CEFR, gaya koreksi adaptif, bantuan ide jawaban, auto-play suara A
           <div class="row wrap">
             <button type="button" class="btn ghost small" onclick="toggleHintDrawer()">💡 Ide jawaban</button>
             <button type="button" class="btn ghost small" onclick="resetSpeakingChat()">↻ Ulangi</button>
+          </div>
+        </div>
+
+        <div class="sp-mode-switcher" role="group" aria-label="Mode interaksi speaking">
+          <button type="button" class="mode-card active" id="modeTurnBtn" onclick="setInteractionMode('turn')">
+            <strong>✉ Percakapan Terpisah</strong>
+            <small>Susun/ucap pesan dulu, AI baru menanggapi setelah pesan terkirim.</small>
+          </button>
+          <button type="button" class="mode-card" id="modeRealtimeBtn" onclick="setInteractionMode('realtime')">
+            <strong>⚡ Mode Real-Time</strong>
+            <small>Dengarkan & kirim otomatis saat jeda bicara, lalu AI langsung balas & bersuara.</small>
+          </button>
+        </div>
+
+        <div id="realtimeControls" class="live-banner" style="display:none">
+          <div>
+            <strong id="realtimeStateLabel">Real-Time Siap</strong>
+            <div class="muted" style="font-size:11.5px">AI akan menjeda mic saat bicara & mengaktifkannya lagi setelah selesai.</div>
+          </div>
+          <div class="row wrap">
+            <button type="button" class="btn small" id="toggleRealtimeBtn" onclick="toggleRealtimeSession()">▶ Mulai Real-Time</button>
+            <button type="button" class="btn ghost small" onclick="flushRealtimeBuffer()">Kirim Sekarang</button>
           </div>
         </div>
 
@@ -246,6 +275,10 @@ pilihan level CEFR, gaya koreksi adaptif, bantuan ide jawaban, auto-play suara A
             <input type="checkbox" id="autoSpeakToggle" checked onchange="saveSpeakingPrefs()">
             <span>Bacakan balasan AI otomatis</span>
           </label>
+          <label class="row" style="gap:6px;cursor:pointer" id="holdReplyLabel">
+            <input type="checkbox" id="holdAiReplyToggle" onchange="saveSpeakingPrefs()">
+            <span>Tahan balasan AI (kirim manual)</span>
+          </label>
           <div class="row" style="gap:6px">
             <small>Kecepatan:</small>
             <select id="speakingRate" style="padding:4px 8px;border-radius:9px;width:auto" onchange="saveSpeakingPrefs()">
@@ -255,6 +288,8 @@ pilihan level CEFR, gaya koreksi adaptif, bantuan ide jawaban, auto-play suara A
             </select>
           </div>
         </div>
+
+        <div id="liveInterimBox" class="live-interim" style="display:none">Menunggu suara...</div>
 
         <div class="chat-box" id="speakingChat"></div>
 
@@ -273,8 +308,8 @@ pilihan level CEFR, gaya koreksi adaptif, bantuan ide jawaban, auto-play suara A
             <button type="button" class="btn" id="sendSpeakingBtn" onclick="sendSpeakingMessage()">Kirim</button>
           </div>
           <div class="row between wrap">
-            <small id="micStatus" class="muted">Klik 🎙 Bicara untuk merekam suara, atau langsung ketik balasanmu.</small>
-            <label class="row" style="gap:5px;font-size:12px;color:var(--muted);cursor:pointer">
+            <small id="micStatus" class="muted">Mode Percakapan Terpisah: AI hanya merespons setelah kamu menekan Kirim / Enter.</small>
+            <label class="row" style="gap:5px;font-size:12px;color:var(--muted);cursor:pointer" id="autoSendVoiceRow">
               <input type="checkbox" id="autoSendVoice" onchange="saveSpeakingPrefs()">
               <span>Kirim otomatis setelah selesai bicara</span>
             </label>
@@ -387,7 +422,7 @@ pilihan level CEFR, gaya koreksi adaptif, bantuan ide jawaban, auto-play suara A
   <div class="card" style="margin-top:16px">
     <h2>Info aplikasi</h2>
     <p style="margin:0 0 10px">Reflect Me adalah alat produktivitas, refleksi pribadi, dan latihan speaking. Data disimpan di browser/perangkat yang digunakan.</p>
-    <div class="pill">Versi web app 1.5</div><div class="pill">Penyimpanan lokal</div><div class="pill">Adaptive AI Speaking</div>
+    <div class="pill">Versi web app 1.6</div><div class="pill">Penyimpanan lokal</div><div class="pill">Dual-Mode AI Speaking</div>
   </div>
   <div class="card" style="margin-top:16px">
     <h2>Pengaturan & data</h2>
@@ -399,7 +434,7 @@ pilihan level CEFR, gaya koreksi adaptif, bantuan ide jawaban, auto-play suara A
     </div>
   </div>
 </section>
-<footer>Reflect Me · Produktivitas yang lembut, bertumbuh dengan caramu.<br><span class="muted">Versi web app 1.5 · Data tersimpan pada browser/perangkat yang digunakan.</span></footer>
+<footer>Reflect Me · Produktivitas yang lembut, bertumbuh dengan caramu.<br><span class="muted">Versi web app 1.6 · Data tersimpan pada browser/perangkat yang digunakan.</span></footer>
 </div>
 
 <nav class="nav" aria-label="Navigasi utama"><div class="nav-inner">
@@ -474,7 +509,21 @@ pilihan level CEFR, gaya koreksi adaptif, bantuan ide jawaban, auto-play suara A
 const STORAGE_KEY='reflectMeData_v1';
 const API_KEY_STORAGE='reflectMe_geminiKey';
 const SPEAKING_PREF_STORAGE='reflectMe_speakingPrefs';
-const GEMINI_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-2.5-flash'];
+const GEMINI_MODELS=[
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-3.1-flash-lite',
+  'gemini-3.1-pro-preview',
+  'gemini-3-flash-preview',
+  'gemini-4-argon',
+  'gemini-4-carbon',
+  'gemini-4-neon',
+  'gemini-4-hydrogen',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-pro'
+];
 const moods=[{emoji:'😔',label:'Kurang baik',msg:'Tidak apa-apa jika hari ini terasa berat. Kita bisa mulai dari satu hal kecil.'},{emoji:'😐',label:'Biasa saja',msg:'Hari yang biasa juga tetap berarti. Apa satu hal yang ingin kamu lakukan?'},{emoji:'🙂',label:'Baik',msg:'Senang mendengar itu! Mari manfaatkan energi hari ini.'},{emoji:'😊',label:'Bahagia',msg:'Semoga ada banyak momen baik yang bisa kamu nikmati hari ini.'},{emoji:'🥰',label:'Sangat baik',msg:'Simpan momen ini. Kamu sedang merasakan sesuatu yang baik.'}];
 const affirmations=['Kamu tidak harus melakukan semuanya. Mulailah dari satu hal.','Istirahat juga bagian dari perjalanan.','Kemajuan kecil tetaplah kemajuan.','Tidak harus sempurna untuk menjadi berarti.','Kamu boleh menyesuaikan rencanamu.','Beri dirimu ruang untuk bertumbuh.'];
 let data={tasks:[],habits:[],moods:[],journals:[],gratitudes:[],weekly:[],focusSessions:[],goals:[],savedPhrases:[],speakingTurns:0};
@@ -529,6 +578,9 @@ const speakingScenarios={
   }
 };
 let speakingHistory=[],scenarioStep=0,recognition=null,isRecording=false;
+let interactionMode='turn'; // 'turn' (percakapan terpisah) | 'realtime' (aliran bicara real-time)
+let realtimeActive=false,realtimePausedForAi=false,realtimeSilenceTimer=null,realtimeUtteranceBuffer='';
+let pendingUserTurns=[]; // antrean pesan jika "Tahan balasan AI" aktif di mode terpisah
 
 function setupPwaAssets(){
   if('serviceWorker' in navigator){
@@ -563,7 +615,12 @@ function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));re
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>el.classList.remove('show'),2800)}
-function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===name));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));renderAll();window.scrollTo({top:0,behavior:'smooth'})}
+function showPage(name){
+  if(name!=='speaking'&&realtimeActive){stopRealtimeSession();}
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===name));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+  renderAll();window.scrollTo({top:0,behavior:'smooth'});
+}
 function dateFormat(d=today()){if(!d)return 'Tanpa tanggal';return new Date(d+'T12:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 function init(){
   setupPwaAssets();
@@ -574,6 +631,7 @@ function init(){
   document.getElementById('affirmation').textContent=affirmations[new Date().getDate()%affirmations.length];
   document.getElementById('taskDate').value=today();
   renderMoodPicker();
+  applyInteractionModeUI();
   startSpeakingScenario(false);
   renderAll();
   document.getElementById('taskForm').addEventListener('submit',saveTask);
@@ -583,27 +641,183 @@ function init(){
   document.getElementById('moodNote').value=data.moods.find(m=>m.date===today())?.note||'';
 }
 
-/* ADAPTIVE AI SPEAKING PARTNER */
+/* ADAPTIVE AI SPEAKING PARTNER (PERCAKAPAN TERPISAH & REAL-TIME) */
 function loadSpeakingPrefs(){
   try{
     const p=JSON.parse(localStorage.getItem(SPEAKING_PREF_STORAGE)||'{}');
+    if(p.mode==='realtime'||p.mode==='turn')interactionMode=p.mode;
     if(p.level&&document.getElementById('speakingLevel'))document.getElementById('speakingLevel').value=p.level;
     if(p.correction&&document.getElementById('correctionStyle'))document.getElementById('correctionStyle').value=p.correction;
     if(p.rate&&document.getElementById('speakingRate'))document.getElementById('speakingRate').value=p.rate;
     if(typeof p.autoSpeak==='boolean'&&document.getElementById('autoSpeakToggle'))document.getElementById('autoSpeakToggle').checked=p.autoSpeak;
     if(typeof p.autoSend==='boolean'&&document.getElementById('autoSendVoice'))document.getElementById('autoSendVoice').checked=p.autoSend;
+    if(typeof p.holdReply==='boolean'&&document.getElementById('holdAiReplyToggle'))document.getElementById('holdAiReplyToggle').checked=p.holdReply;
   }catch(_){}
 }
 function saveSpeakingPrefs(){
   const prefs={
+    mode:interactionMode,
     level:document.getElementById('speakingLevel')?.value||'intermediate',
     correction:document.getElementById('correctionStyle')?.value||'gentle',
     rate:document.getElementById('speakingRate')?.value||'1',
     autoSpeak:Boolean(document.getElementById('autoSpeakToggle')?.checked),
-    autoSend:Boolean(document.getElementById('autoSendVoice')?.checked)
+    autoSend:Boolean(document.getElementById('autoSendVoice')?.checked),
+    holdReply:Boolean(document.getElementById('holdAiReplyToggle')?.checked)
   };
   localStorage.setItem(SPEAKING_PREF_STORAGE,JSON.stringify(prefs));
+  if(!prefs.holdReply&&pendingUserTurns.length&&interactionMode==='turn'){
+    flushHeldTurns();
+  }
 }
+function applyInteractionModeUI(){
+  const isRt=interactionMode==='realtime';
+  document.getElementById('modeTurnBtn')?.classList.toggle('active',!isRt);
+  document.getElementById('modeRealtimeBtn')?.classList.toggle('active',isRt);
+  const rtCtrl=document.getElementById('realtimeControls');
+  const interimBox=document.getElementById('liveInterimBox');
+  const holdLbl=document.getElementById('holdReplyLabel');
+  const autoSendRow=document.getElementById('autoSendVoiceRow');
+  const micStatus=document.getElementById('micStatus');
+  if(rtCtrl)rtCtrl.style.display=isRt?'flex':'none';
+  if(interimBox)interimBox.style.display=isRt?'block':'none';
+  if(holdLbl)holdLbl.style.display=isRt?'none':'flex';
+  if(autoSendRow)autoSendRow.style.display=isRt?'none':'flex';
+  if(micStatus){
+    micStatus.textContent=isRt
+      ?'Mode Real-Time: Klik "Mulai Real-Time" untuk bicara bebas; AI otomatis merespons saat jeda bicaramu.'
+      :'Mode Percakapan Terpisah: AI baru menanggapi setelah pesan dikirim (tekan Kirim / Enter).';
+  }
+}
+function setInteractionMode(mode){
+  if(mode===interactionMode)return;
+  if(realtimeActive)stopRealtimeSession();
+  interactionMode=mode;
+  saveSpeakingPrefs();
+  applyInteractionModeUI();
+  toast(mode==='realtime'?'Beralih ke Mode Real-Time':'Beralih ke Mode Percakapan Terpisah');
+}
+function setRealtimeStatusLabel(text){
+  const el=document.getElementById('realtimeStateLabel');
+  if(el)el.textContent=text;
+}
+function toggleRealtimeSession(){
+  if(realtimeActive)stopRealtimeSession();
+  else startRealtimeSession();
+}
+function startRealtimeSession(){
+  const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRec){
+    toast('Browser ini belum mendukung pengenalan suara real-time.');
+    return;
+  }
+  if(isRecording&&recognition){
+    try{recognition.stop();}catch(_){}
+    isRecording=false;
+  }
+  realtimeActive=true;
+  realtimePausedForAi=false;
+  realtimeUtteranceBuffer='';
+  const btn=document.getElementById('toggleRealtimeBtn');
+  if(btn){btn.textContent='⏹ Hentikan Real-Time';btn.classList.add('danger');}
+  setRealtimeStatusLabel('Mendengarkan secara real-time...');
+  const ib=document.getElementById('liveInterimBox');
+  if(ib)ib.textContent='Silakan mulai bicara dalam bahasa Inggris...';
+  startContinuousRecognizer();
+}
+function stopRealtimeSession(){
+  realtimeActive=false;
+  realtimePausedForAi=false;
+  clearTimeout(realtimeSilenceTimer);
+  realtimeSilenceTimer=null;
+  realtimeUtteranceBuffer='';
+  if(recognition){
+    try{recognition.abort();}catch(_){}
+    recognition=null;
+  }
+  isRecording=false;
+  const btn=document.getElementById('toggleRealtimeBtn');
+  if(btn){btn.textContent='▶ Mulai Real-Time';btn.classList.remove('danger');}
+  setRealtimeStatusLabel('Real-Time dihentikan');
+  const ib=document.getElementById('liveInterimBox');
+  if(ib)ib.textContent='Mode real-time tidak aktif.';
+}
+function startContinuousRecognizer(){
+  if(!realtimeActive||realtimePausedForAi)return;
+  const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRec)return;
+  try{
+    const rec=new SpeechRec();
+    rec.lang='en-US';
+    rec.continuous=true;
+    rec.interimResults=true;
+    rec.maxAlternatives=1;
+    recognition=rec;
+
+    rec.onstart=()=>{
+      isRecording=true;
+      if(realtimeActive&&!realtimePausedForAi){
+        setRealtimeStatusLabel('🎙 Mendengarkan (bicara natural, berhenti sejenak untuk mengirim)');
+      }
+    };
+    rec.onresult=(event)=>{
+      if(!realtimeActive||realtimePausedForAi)return;
+      let interim='';
+      let finalChunk='';
+      for(let i=event.resultIndex;i<event.results.length;i++){
+        const transcript=event.results[i][0].transcript||'';
+        if(event.results[i].isFinal)finalChunk+=transcript+' ';
+        else interim+=transcript;
+      }
+      if(finalChunk.trim()){
+        realtimeUtteranceBuffer=(realtimeUtteranceBuffer+' '+finalChunk.trim()).trim();
+      }
+      const combined=[realtimeUtteranceBuffer,interim.trim()].filter(Boolean).join(' ').trim();
+      const ib=document.getElementById('liveInterimBox');
+      if(ib)ib.textContent=combined?`Terdeteksi: "${combined}"`:'Mendengarkan...';
+
+      clearTimeout(realtimeSilenceTimer);
+      if(combined){
+        realtimeSilenceTimer=setTimeout(()=>{
+          flushRealtimeBuffer();
+        },1450);
+      }
+    };
+    rec.onerror=(ev)=>{
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){
+        toast('Izin mikrofon ditolak.');
+        stopRealtimeSession();
+      }
+    };
+    rec.onend=()=>{
+      isRecording=false;
+      if(realtimeActive&&!realtimePausedForAi){
+        setTimeout(()=>{
+          if(realtimeActive&&!realtimePausedForAi)startContinuousRecognizer();
+        },200);
+      }
+    };
+    rec.start();
+  }catch(_){}
+}
+function flushRealtimeBuffer(){
+  clearTimeout(realtimeSilenceTimer);
+  realtimeSilenceTimer=null;
+  const ib=document.getElementById('liveInterimBox');
+  const currentLiveText=(ib?.textContent||'').replace(/^Terdeteksi:\s*"|"\s*$/g,'').trim();
+  const textToSend=(realtimeUtteranceBuffer||currentLiveText||'').trim();
+  realtimeUtteranceBuffer='';
+  if(!textToSend){
+    if(ib)ib.textContent='Belum ada kalimat yang tertangkap.';
+    return;
+  }
+  if(ib)ib.textContent='Mengirim ucapan ke AI...';
+  if(recognition&&isRecording){
+    realtimePausedForAi=true;
+    try{recognition.stop();}catch(_){}
+  }
+  sendSpeakingMessage(textToSend,{fromRealtime:true});
+}
+
 function saveApiKey(){
   const raw=document.getElementById('geminiApiKey').value;
   const val=raw.replace(/^["'\s]+|["'\s]+$/g,'');
@@ -676,6 +890,7 @@ function startSpeakingScenario(speakIntro=true){
   const topic=document.getElementById('speakingTopic')?.value||'daily';
   const sc=speakingScenarios[topic]||speakingScenarios.daily;
   scenarioStep=0;
+  pendingUserTurns=[];
   speakingHistory=[{
     role:'ai',
     text:sc.opening,
@@ -738,15 +953,24 @@ function speakTextByIdx(idx){
   const item=speakingHistory[idx];
   if(item)speakText(item.text);
 }
-function speakText(text){
-  if(!('speechSynthesis' in window)){toast('Browser tidak mendukung suara otomatis.');return;}
+function speakText(text,onDone=null){
+  if(!('speechSynthesis' in window)){
+    if(typeof onDone==='function')onDone();
+    return;
+  }
   window.speechSynthesis.cancel();
   const utter=new SpeechSynthesisUtterance(text);
   utter.lang='en-US';
   utter.rate=parseFloat(document.getElementById('speakingRate')?.value||'1')||1;
+  utter.onend=()=>{if(typeof onDone==='function')onDone();};
+  utter.onerror=()=>{if(typeof onDone==='function')onDone();};
   window.speechSynthesis.speak(utter);
 }
 function toggleMic(){
+  if(interactionMode==='realtime'){
+    toggleRealtimeSession();
+    return;
+  }
   const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SpeechRec){
     toast('Browser ini belum mendukung pengenalan suara. Silakan ketik jawabanmu.');
@@ -774,7 +998,7 @@ function toggleMic(){
       document.getElementById('micStatus').textContent='Mengirim ucapanmu...';
       sendSpeakingMessage();
     }else{
-      document.getElementById('micStatus').textContent='Suara tertangkap. Periksa teks lalu klik Kirim.';
+      document.getElementById('micStatus').textContent='Suara tertangkap. Periksa teks lalu klik Kirim agar AI menanggapi.';
     }
   };
   recognition.onerror=()=>{
@@ -797,9 +1021,29 @@ function parseGeminiJson(rawText){
     throw new Error('Format respons AI tidak terbaca');
   }
 }
+async function fetchAvailableGeminiModels(apiKey){
+  try{
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    if(!res.ok)return [];
+    const json=await res.json();
+    const list=Array.isArray(json.models)?json.models:[];
+    return list
+      .filter(m=>{
+        const methods=Array.isArray(m.supportedGenerationMethods)?m.supportedGenerationMethods:[];
+        const name=String(m.name||'').replace(/^models\//,'');
+        return methods.includes('generateContent') && /^gemini-/.test(name) && !/image|tts|live|transcribe|embedding|veo|imagen/i.test(name);
+      })
+      .map(m=>String(m.name||'').replace(/^models\//,''));
+  }catch(_){
+    return [];
+  }
+}
+
 async function callGeminiWithFallback(apiKey,prompt){
+  const discovered=await fetchAvailableGeminiModels(apiKey);
+  const candidates=[...new Set([...GEMINI_MODELS,...discovered])];
   let lastError='Tidak ada respons dari server';
-  for(const model of GEMINI_MODELS){
+  for(const model of candidates){
     const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
@@ -840,29 +1084,63 @@ function evaluateLocalSentence(text,level){
   if(words.length<5)return {better:'',note:`Bagus (${words.length} kata)! Coba tambahkan alasan menggunakan "because" atau "so" agar lebih mengalir.`};
   return {better:'',note:`Kalimat sudah jelas dan alami (${words.length} kata). Pertahankan ritme bicaramu!`};
 }
-async function sendSpeakingMessage(){
+function flushHeldTurns(){
+  if(!pendingUserTurns.length)return;
+  const combinedText=pendingUserTurns.join(' ');
+  pendingUserTurns=[];
+  requestAiReplyForUserText(combinedText,{fromRealtime:false});
+}
+async function sendSpeakingMessage(overrideText=null,opts={}){
+  const fromRealtime=Boolean(opts.fromRealtime);
   const inp=document.getElementById('speakingInput');
-  const text=inp.value.trim();
-  if(!text){toast('Ucapkan atau ketik kalimat bahasa Inggris terlebih dahulu.');return;}
-  inp.value='';
+  const rawVal=typeof overrideText==='string'?overrideText:(inp?.value||'');
+  const text=rawVal.trim();
+  if(!text){
+    if(pendingUserTurns.length&&interactionMode==='turn'){
+      flushHeldTurns();
+      return;
+    }
+    toast('Ucapkan atau ketik kalimat bahasa Inggris terlebih dahulu.');
+    return;
+  }
+  if(typeof overrideText!=='string'&&inp)inp.value='';
+
   speakingHistory.push({role:'user',text});
   data.speakingTurns=(data.speakingTurns||0)+1;
   persist();
   renderSpeakingChat();
   renderStats();
 
+  const holdReply=interactionMode==='turn'&&Boolean(document.getElementById('holdAiReplyToggle')?.checked);
+  if(holdReply){
+    pendingUserTurns.push(text);
+    const ms=document.getElementById('micStatus');
+    if(ms)ms.textContent=`Pesan ditahan (${pendingUserTurns.length} pesan). Tekan Kirim lagi saat siap minta tanggapan AI.`;
+    return;
+  }
+
+  await requestAiReplyForUserText(text,{fromRealtime});
+}
+async function requestAiReplyForUserText(text,{fromRealtime=false}={}){
   const btn=document.getElementById('sendSpeakingBtn');
-  btn.disabled=true;btn.textContent='...';
+  if(btn){btn.disabled=true;btn.textContent='...';}
+  if(fromRealtime&&realtimeActive){
+    setRealtimeStatusLabel('🤖 AI sedang menyiapkan balasan...');
+    const ib=document.getElementById('liveInterimBox');
+    if(ib)ib.textContent=`Pesan terkirim: "${text}" — menunggu balasan AI...`;
+  }
 
   const apiKey=(localStorage.getItem(API_KEY_STORAGE)||'').replace(/^["'\s]+|["'\s]+$/g,'');
   const topic=document.getElementById('speakingTopic')?.value||'daily';
   const level=document.getElementById('speakingLevel')?.value||'intermediate';
   const corrStyle=document.getElementById('correctionStyle')?.value||'gentle';
-  const autoSpeak=Boolean(document.getElementById('autoSpeakToggle')?.checked);
+  const autoSpeak=Boolean(document.getElementById('autoSpeakToggle')?.checked)||fromRealtime;
 
   try{
+    let aiMsg=null;
     if(apiKey){
-      const contextLines=speakingHistory.slice(-6).map(m=>`${m.role==='ai'?'Partner':'User'}: ${m.text}`).join('\n');
+      const contextLines=speakingHistory.slice(-6).map(m=>`${m.role==='ai'?'Partner':'User'}: ${m.text}`).join('
+');
       const levelGuide={
         beginner:'Use simple, clear A2-B1 English vocabulary and short encouraging sentences.',
         intermediate:'Use natural, everyday B1-B2 conversational English.',
@@ -877,7 +1155,7 @@ async function sendSpeakingMessage(){
       const prompt=`You are an adaptive, supportive English speaking partner on topic "${topic}".
 ${levelGuide}
 ${corrGuide}
-Continue the conversation naturally in 1-2 sentences ending with an engaging follow-up question in "reply".
+${fromRealtime?'Keep the reply concise and conversational for live voice dialogue (1-2 short sentences).':'Continue the conversation naturally in 1-2 sentences ending with an engaging follow-up question in "reply".'}
 Also provide 2 short sample replies the user could say next in "next_hints" (array of 2 English strings).
 Return ONLY valid JSON with keys: "reply" (string), "better" (string), "feedback" (string), and "next_hints" (array of strings).
 Conversation:
@@ -888,23 +1166,36 @@ ${contextLines}`;
       const better=typeof result.data.better==='string'?result.data.better.trim():'';
       const feedback=result.data.feedback||"Kalimatmu sudah tersampaikan dengan baik. Lanjutkan!";
       if(Array.isArray(result.data.next_hints)&&result.data.next_hints.length)updateHintBox(result.data.next_hints);
-      speakingHistory.push({role:'ai',text:reply,better,feedback});
-      renderSpeakingChat();
-      if(autoSpeak)speakText(reply);
+      aiMsg={role:'ai',text:reply,better,feedback};
     }else{
       const sc=speakingScenarios[topic]||speakingScenarios.daily;
       const stepObj=sc.prompts[scenarioStep%sc.prompts.length];
       scenarioStep++;
       const evalRes=evaluateLocalSentence(text,level);
       updateHintBox(stepObj.hints||sc.hints);
-      speakingHistory.push({
+      aiMsg={
         role:'ai',
         text:stepObj.reply,
         better:evalRes.better,
         feedback:`${evalRes.note} (${stepObj.tip})`
+      };
+    }
+    speakingHistory.push(aiMsg);
+    renderSpeakingChat();
+    if(autoSpeak){
+      speakText(aiMsg.text,()=>{
+        if(fromRealtime&&realtimeActive){
+          realtimePausedForAi=false;
+          setRealtimeStatusLabel('🎙 Silakan lanjut bicara...');
+          const ib=document.getElementById('liveInterimBox');
+          if(ib)ib.textContent='AI selesai bicara. Silakan lanjutkan ucapanmu.';
+          startContinuousRecognizer();
+        }
       });
-      renderSpeakingChat();
-      if(autoSpeak)speakText(stepObj.reply);
+    }else if(fromRealtime&&realtimeActive){
+      realtimePausedForAi=false;
+      setRealtimeStatusLabel('🎙 Silakan lanjut bicara...');
+      startContinuousRecognizer();
     }
   }catch(e){
     const sc=speakingScenarios[topic]||speakingScenarios.daily;
@@ -912,17 +1203,28 @@ ${contextLines}`;
     scenarioStep++;
     const evalRes=evaluateLocalSentence(text,level);
     const reason=e?.message?` [${e.message}]`:'';
-    speakingHistory.push({
+    const fallbackMsg={
       role:'ai',
       text:stepObj.reply,
       better:evalRes.better,
       feedback:`Mode cadangan aktif${reason}. ${evalRes.note}`,
       isFallback:true
-    });
+    };
+    speakingHistory.push(fallbackMsg);
     renderSpeakingChat();
-    if(autoSpeak)speakText(stepObj.reply);
+    if(autoSpeak){
+      speakText(fallbackMsg.text,()=>{
+        if(fromRealtime&&realtimeActive){
+          realtimePausedForAi=false;
+          startContinuousRecognizer();
+        }
+      });
+    }else if(fromRealtime&&realtimeActive){
+      realtimePausedForAi=false;
+      startContinuousRecognizer();
+    }
   }finally{
-    btn.disabled=false;btn.textContent='Kirim';
+    if(btn){btn.disabled=false;btn.textContent='Kirim';}
   }
 }
 function saveBetterPhrase(idx){
