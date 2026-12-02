@@ -536,4 +536,866 @@ const speakingScenarios={
     hints:["It's been going pretty well! I finished some work and now I'm taking a short break.","Today was a bit busy, so I'm glad I have some quiet time to practice English now."],
     prompts:[
       {reply:"That sounds interesting! What is one small thing you are looking forward to later today?",tip:"Gunakan pola 'I am looking forward to + verb-ing' (contoh: 'I'm looking forward to relaxing tonight.').",hints:["I'm looking forward to having a warm dinner and resting early.","I'm looking forward to watching my favorite show after finishing my tasks."]},
-      {reply:"I totally understand. When you have free time on weekends, how do you usually recharge
+      {reply:"I totally understand. When you have free time on weekends, how do you usually recharge?",tip:"Ungkapan natural: 'To recharge, I usually spend time...' atau 'I like to unwind by...'",hints:["To recharge, I usually stay home, listen to music, and get enough sleep.","I like to unwind by going for a slow walk and grabbing a cup of coffee."]},
+      {reply:"Nice! Do you prefer staying indoors with a good book or going out for a walk?",tip:"Tambahkan alasan dengan 'because' atau 'since' agar kalimatmu lebih mengalir.",hints:["I prefer staying indoors because it feels peaceful and cozy.","I enjoy going out for a walk since fresh air helps me clear my mind."]}
+    ]
+  },
+  work:{
+    opening:"Welcome! Thanks for joining today. Could you tell me a little bit about your current role or main strengths?",
+    hints:["I have strong attention to detail and enjoy organizing data and workflows efficiently.","I'm currently focusing on improving my communication and problem-solving skills at work."],
+    prompts:[
+      {reply:"Great summary! How do you usually prioritize your tasks when you have multiple deadlines at once?",tip:"Struktur rapi: 'First, I assess urgency, and then I break the work into smaller milestones.'",hints:["First, I list everything by urgency, then I focus on the highest-impact task first.","I usually break big deadlines into smaller daily steps so nothing gets missed."]},
+      {reply:"That's a solid approach. Can you share a situation where you solved a tricky problem under pressure?",tip:"Gunakan pola singkat STAR: Situation, Action yang kamu ambil, dan Result-nya.",hints:["When we faced a tight deadline, I double-checked the data early and prevented errors.","I stayed calm, communicated clearly with the team, and finished the report on time."]},
+      {reply:"Impressive! What kind of work environment helps you stay most productive and motivated?",tip:"Coba ungkapkan: 'I thrive in an environment where communication is clear and constructive.'",hints:["I thrive in a supportive environment where expectations and feedback are clear.","I stay most productive when there is a good balance between teamwork and deep focus."]}
+    ]
+  },
+  advisor:{
+    opening:"Hello! Thanks for reaching out to our academy today. Are you looking for a program for yourself or for your child?",
+    hints:["Hi! I'm actually looking for a beginner sports program for my child.","Hello! I'd like to learn more about the classes you offer for kids."],
+    prompts:[
+      {reply:"Got it! What main goals would you like to achieve through our training program over the next few months?",tip:"Tips Advisor: Cerminkan tujuan dengan hangat, misal 'Building confidence and consistency is a wonderful goal.'",hints:["We mainly want to build confidence, physical coordination, and healthy habits.","I hope my child can stay active, make friends, and enjoy learning new skills."]},
+      {reply:"That makes complete sense. Would weekday afternoons or weekend mornings fit your schedule better?",tip:"Frasa penjadwalan sopan: 'We have flexible slots available on both weekdays and weekends.'",hints:["Weekend mornings would work much better for our family schedule.","Weekday afternoons around 4 PM would be ideal for us."]},
+      {reply:"Wonderful! Would you like me to arrange a trial session so you can experience the class firsthand?",tip:"Ajakan penutup: 'I would be happy to reserve a trial spot for you this week.'",hints:["Yes, please! A trial session sounds like a great way to get started.","That would be wonderful. How do we book a trial spot for this Saturday?"]}
+    ]
+  },
+  travel:{
+    opening:"Good afternoon! Welcome to Bloom Cafe. What can I get started for you today?",
+    hints:["Hi! Could I get a medium iced latte with less sugar, please?","Good afternoon! I'd like to order a hot chocolate and a croissant, please."],
+    prompts:[
+      {reply:"Sure thing! Would you like that hot or iced, and what size would you prefer?",tip:"Pemesanan sopan: 'Could I have a medium iced latte with less sugar, please?'",hints:["I'd like it iced, in a medium size, please.","Make it hot and regular size, thank you."]},
+      {reply:"Coming right up. Would you like to try any of our freshly baked pastries with that?",tip:"Menolak/menerima sopan: 'No thank you, just the drink for today.' atau 'Yes, I'll take a croissant.'",hints:["No thank you, just the drink for today.","Sure, I'll also take one almond croissant, please."]},
+      {reply:"Your total is five dollars. Will you be paying by card or cash today?",tip:"Jawaban natural: 'I'll pay by card, thank you!'",hints:["I'll pay by card, thank you!","Here's cash. Keep the change, please."]}
+    ]
+  },
+  reflection:{
+    opening:"Hey, take a deep breath. If you could describe how you're feeling right now in one or two sentences, what would you say?",
+    hints:["I feel a bit tired today, but I'm grateful that I still showed up for myself.","I'm feeling calm and hopeful right now, ready to take things one step at a time."],
+    prompts:[
+      {reply:"Thank you for sharing that honestly. What is one thing you accomplished recently that you feel proud of?",tip:"Kalimat apresiasi diri: 'Even though it was a small step, I'm proud that I stayed consistent.'",hints:["Even though it was a small step, I'm proud that I stayed consistent with my habits.","I'm proud that I finished my tasks today without being too hard on myself."]},
+      {reply:"That really matters. What is one gentle habit you want to focus on tomorrow?",tip:"Coba: 'Tomorrow, I want to focus on taking things one step at a time.'",hints:["Tomorrow, I want to focus on drinking more water and taking short breaks.","I'd like to start my morning calmly and practice speaking for five minutes."]},
+      {reply:"You're doing great. Remember to be kind to yourself today!",tip:"Penutup positif: 'Thank you, I really appreciate the reminder.'",hints:["Thank you, I really appreciate the reminder.","Thanks for listening! Talking about it helped me feel lighter."]}
+    ]
+  }
+};
+let speakingHistory=[],scenarioStep=0,recognition=null,isRecording=false;
+let interactionMode='turn';
+let realtimeActive=false,realtimePausedForAi=false,realtimeSilenceTimer=null,realtimeUtteranceBuffer='';
+let pendingUserTurns=[];
+
+function setupPwaAssets(){
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',()=>{
+      navigator.serviceWorker.register('./sw.js').catch(err=>{
+        console.warn('Registrasi service worker gagal:',err);
+      });
+    });
+  }
+}
+
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if(d&&typeof d==='object'){
+      data={
+        ...data,
+        ...d,
+        goals:Array.isArray(d.goals)?d.goals:[],
+        savedPhrases:Array.isArray(d.savedPhrases)?d.savedPhrases:[],
+        speakingTurns:Number(d.speakingTurns)||0
+      };
+    }
+  }catch(e){console.warn('Data tidak dapat dibaca',e)}
+  const savedKey=(localStorage.getItem(API_KEY_STORAGE)||'').replace(/^["'\s]+|["'\s]+$/g,'');
+  const keyInput=document.getElementById('geminiApiKey');
+  if(keyInput)keyInput.value=savedKey;
+  loadSpeakingPrefs();
+  updateSpeakingModeBadge();
+}
+function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));return true}catch(e){toast('Penyimpanan gagal. Ruang browser mungkin tidak tersedia.');return false}}
+function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>el.classList.remove('show'),2800)}
+function showPage(name){
+  if(name!=='speaking'&&realtimeActive){stopRealtimeSession();}
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===name));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+  renderAll();window.scrollTo({top:0,behavior:'smooth'});
+}
+function dateFormat(d=today()){if(!d)return 'Tanpa tanggal';return new Date(d+'T12:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function init(){
+  setupPwaAssets();
+  load();
+  const h=new Date().getHours();
+  document.getElementById('greeting').textContent=(h<11?'Selamat pagi Istrikuuu🌷':h<15?'Selamat siang Istrikuuu🌷':h<18?'Selamat sore Istrikuuu🌷':'Selamat malam Istrikuuu🌷');
+  document.getElementById('dateLine').textContent=dateFormat();
+  document.getElementById('affirmation').textContent=affirmations[new Date().getDate()%affirmations.length];
+  document.getElementById('taskDate').value=today();
+  renderMoodPicker();
+  applyInteractionModeUI();
+  startSpeakingScenario(false);
+  renderAll();
+  document.getElementById('taskForm').addEventListener('submit',saveTask);
+  document.getElementById('habitForm').addEventListener('submit',saveHabit);
+  document.getElementById('goalForm').addEventListener('submit',saveGoal);
+  document.getElementById('saveMood').addEventListener('click',saveMood);
+  document.getElementById('moodNote').value=data.moods.find(m=>m.date===today())?.note||'';
+}
+
+function loadSpeakingPrefs(){
+  try{
+    const p=JSON.parse(localStorage.getItem(SPEAKING_PREF_STORAGE)||'{}');
+    if(p.mode==='realtime'||p.mode==='turn')interactionMode=p.mode;
+    if(p.level&&document.getElementById('speakingLevel'))document.getElementById('speakingLevel').value=p.level;
+    if(p.correction&&document.getElementById('correctionStyle'))document.getElementById('correctionStyle').value=p.correction;
+    if(p.rate&&document.getElementById('speakingRate'))document.getElementById('speakingRate').value=p.rate;
+    if(typeof p.autoSpeak==='boolean'&&document.getElementById('autoSpeakToggle'))document.getElementById('autoSpeakToggle').checked=p.autoSpeak;
+    if(typeof p.autoSend==='boolean'&&document.getElementById('autoSendVoice'))document.getElementById('autoSendVoice').checked=p.autoSend;
+    if(typeof p.holdReply==='boolean'&&document.getElementById('holdAiReplyToggle'))document.getElementById('holdAiReplyToggle').checked=p.holdReply;
+  }catch(_){}
+}
+function saveSpeakingPrefs(){
+  const prefs={
+    mode:interactionMode,
+    level:document.getElementById('speakingLevel')?.value||'intermediate',
+    correction:document.getElementById('correctionStyle')?.value||'gentle',
+    rate:document.getElementById('speakingRate')?.value||'1',
+    autoSpeak:Boolean(document.getElementById('autoSpeakToggle')?.checked),
+    autoSend:Boolean(document.getElementById('autoSendVoice')?.checked),
+    holdReply:Boolean(document.getElementById('holdAiReplyToggle')?.checked)
+  };
+  localStorage.setItem(SPEAKING_PREF_STORAGE,JSON.stringify(prefs));
+  if(!prefs.holdReply&&pendingUserTurns.length&&interactionMode==='turn'){
+    flushHeldTurns();
+  }
+}
+function applyInteractionModeUI(){
+  const isRt=interactionMode==='realtime';
+  document.getElementById('modeTurnBtn')?.classList.toggle('active',!isRt);
+  document.getElementById('modeRealtimeBtn')?.classList.toggle('active',isRt);
+  const rtCtrl=document.getElementById('realtimeControls');
+  const interimBox=document.getElementById('liveInterimBox');
+  const holdLbl=document.getElementById('holdReplyLabel');
+  const autoSendRow=document.getElementById('autoSendVoiceRow');
+  const micStatus=document.getElementById('micStatus');
+  if(rtCtrl)rtCtrl.style.display=isRt?'flex':'none';
+  if(interimBox)interimBox.style.display=isRt?'block':'none';
+  if(holdLbl)holdLbl.style.display=isRt?'none':'flex';
+  if(autoSendRow)autoSendRow.style.display=isRt?'none':'flex';
+  if(micStatus){
+    micStatus.textContent=isRt
+      ?'Mode Real-Time: Klik "Mulai Real-Time" untuk bicara bebas; AI otomatis merespons saat jeda bicaramu.'
+      :'Mode Percakapan Terpisah: AI baru menanggapi setelah pesan dikirim (tekan Kirim / Enter).';
+  }
+}
+function setInteractionMode(mode){
+  if(mode===interactionMode)return;
+  if(realtimeActive)stopRealtimeSession();
+  interactionMode=mode;
+  saveSpeakingPrefs();
+  applyInteractionModeUI();
+  toast(mode==='realtime'?'Beralih ke Mode Real-Time':'Beralih ke Mode Percakapan Terpisah');
+}
+function setRealtimeStatusLabel(text){
+  const el=document.getElementById('realtimeStateLabel');
+  if(el)el.textContent=text;
+}
+function toggleRealtimeSession(){
+  if(realtimeActive)stopRealtimeSession();
+  else startRealtimeSession();
+}
+function startRealtimeSession(){
+  const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRec){
+    toast('Browser ini belum mendukung pengenalan suara real-time.');
+    return;
+  }
+  if(isRecording&&recognition){
+    try{recognition.stop();}catch(_){}
+    isRecording=false;
+  }
+  realtimeActive=true;
+  realtimePausedForAi=false;
+  realtimeUtteranceBuffer='';
+  const btn=document.getElementById('toggleRealtimeBtn');
+  if(btn){btn.textContent='⏹ Hentikan Real-Time';btn.classList.add('danger');}
+  setRealtimeStatusLabel('Mendengarkan secara real-time...');
+  const ib=document.getElementById('liveInterimBox');
+  if(ib)ib.textContent='Silakan mulai bicara dalam bahasa Inggris...';
+  startContinuousRecognizer();
+}
+function stopRealtimeSession(){
+  realtimeActive=false;
+  realtimePausedForAi=false;
+  clearTimeout(realtimeSilenceTimer);
+  realtimeSilenceTimer=null;
+  realtimeUtteranceBuffer='';
+  if(recognition){
+    try{recognition.abort();}catch(_){}
+    recognition=null;
+  }
+  isRecording=false;
+  const btn=document.getElementById('toggleRealtimeBtn');
+  if(btn){btn.textContent='▶ Mulai Real-Time';btn.classList.remove('danger');}
+  setRealtimeStatusLabel('Real-Time dihentikan');
+  const ib=document.getElementById('liveInterimBox');
+  if(ib)ib.textContent='Mode real-time tidak aktif.';
+}
+function startContinuousRecognizer(){
+  if(!realtimeActive||realtimePausedForAi)return;
+  const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRec)return;
+  try{
+    const rec=new SpeechRec();
+    rec.lang='en-US';
+    rec.continuous=true;
+    rec.interimResults=true;
+    rec.maxAlternatives=1;
+    recognition=rec;
+
+    rec.onstart=()=>{
+      isRecording=true;
+      if(realtimeActive&&!realtimePausedForAi){
+        setRealtimeStatusLabel('🎙 Mendengarkan (bicara natural, berhenti sejenak untuk mengirim)');
+      }
+    };
+    rec.onresult=(event)=>{
+      if(!realtimeActive||realtimePausedForAi)return;
+      let interim='';
+      let finalChunk='';
+      for(let i=event.resultIndex;i<event.results.length;i++){
+        const transcript=event.results[i][0].transcript||'';
+        if(event.results[i].isFinal)finalChunk+=transcript+' ';
+        else interim+=transcript;
+      }
+      if(finalChunk.trim()){
+        realtimeUtteranceBuffer=(realtimeUtteranceBuffer+' '+finalChunk.trim()).trim();
+      }
+      const combined=[realtimeUtteranceBuffer,interim.trim()].filter(Boolean).join(' ').trim();
+      const ib=document.getElementById('liveInterimBox');
+      if(ib)ib.textContent=combined?`Terdeteksi: "${combined}"`:'Mendengarkan...';
+
+      clearTimeout(realtimeSilenceTimer);
+      if(combined){
+        realtimeSilenceTimer=setTimeout(()=>{
+          flushRealtimeBuffer();
+        },1450);
+      }
+    };
+    rec.onerror=(ev)=>{
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){
+        toast('Izin mikrofon ditolak.');
+        stopRealtimeSession();
+      }
+    };
+    rec.onend=()=>{
+      isRecording=false;
+      if(realtimeActive&&!realtimePausedForAi){
+        setTimeout(()=>{
+          if(realtimeActive&&!realtimePausedForAi)startContinuousRecognizer();
+        },200);
+      }
+    };
+    rec.start();
+  }catch(_){}
+}
+function flushRealtimeBuffer(){
+  clearTimeout(realtimeSilenceTimer);
+  realtimeSilenceTimer=null;
+  const ib=document.getElementById('liveInterimBox');
+  const currentLiveText=(ib?.textContent||'').replace(/^Terdeteksi:\s*"|"\s*$/g,'').trim();
+  const textToSend=(realtimeUtteranceBuffer||currentLiveText||'').trim();
+  realtimeUtteranceBuffer='';
+  if(!textToSend){
+    if(ib)ib.textContent='Belum ada kalimat yang tertangkap.';
+    return;
+  }
+  if(ib)ib.textContent='Mengirim ucapan ke AI...';
+  if(recognition&&isRecording){
+    realtimePausedForAi=true;
+    try{recognition.stop();}catch(_){}
+  }
+  sendSpeakingMessage(textToSend,{fromRealtime:true});
+}
+
+function saveApiKey(){
+  const raw=document.getElementById('geminiApiKey').value;
+  const val=raw.replace(/^["'\s]+|["'\s]+$/g,'');
+  if(!val){toast('Masukkan API Key terlebih dahulu.');return;}
+  document.getElementById('geminiApiKey').value=val;
+  localStorage.setItem(API_KEY_STORAGE,val);
+  updateSpeakingModeBadge();
+  document.getElementById('apiTestStatus').textContent='Key tersimpan. Klik "Uji Koneksi" untuk memastikan aktif.';
+  toast('Gemini API Key tersimpan secara lokal.');
+}
+function clearApiKey(){
+  localStorage.removeItem(API_KEY_STORAGE);
+  document.getElementById('geminiApiKey').value='';
+  document.getElementById('apiTestStatus').textContent='';
+  updateSpeakingModeBadge();
+  toast('API Key dihapus. Beralih ke mode simulasi.');
+}
+async function testApiKey(){
+  const raw=document.getElementById('geminiApiKey').value;
+  const val=raw.replace(/^["'\s]+|["'\s]+$/g,'');
+  const statusEl=document.getElementById('apiTestStatus');
+  if(!val){statusEl.textContent='Tempel API Key terlebih dahulu.';return;}
+  document.getElementById('geminiApiKey').value=val;
+  localStorage.setItem(API_KEY_STORAGE,val);
+  updateSpeakingModeBadge();
+  statusEl.textContent='Menguji koneksi ke Gemini...';
+  try{
+    const res=await callGeminiWithFallback(val,'Reply with valid JSON: {"reply":"Connected!","better":"","feedback":"OK"}');
+    statusEl.textContent=`Berhasil terhubung (${res.model}). Siap dipakai latihan!`;
+    toast('Koneksi Gemini AI berhasil!');
+  }catch(err){
+    statusEl.textContent=`Gagal terhubung: ${err.message}`;
+  }
+}
+function updateSpeakingModeBadge(){
+  const hasKey=Boolean((localStorage.getItem(API_KEY_STORAGE)||'').replace(/^["'\s]+|["'\s]+$/g,''));
+  const el=document.getElementById('speakingModeBadge');
+  if(el){
+    el.className='badge-dot'+(hasKey?'':' offline');
+    el.textContent=hasKey
+      ?'Mode Gemini AI Aktif (Koreksi & Dialog Adaptif)'
+      :'Mode Simulasi Terpandu (Isi API Key untuk dialog AI bebas)';
+  }
+}
+function updateHintBox(hintsList){
+  const content=document.getElementById('hintContent');
+  if(!content)return;
+  const list=Array.isArray(hintsList)&&hintsList.length?hintsList:["I agree with you, and I think it's a great idea.","Could you tell me a little more about that?"];
+  content.innerHTML=list.map(h=>`
+    <div class="row between" style="padding:5px 0;border-bottom:1px dashed var(--border)">
+      <span>"${esc(h)}"</span>
+      <div class="row" style="gap:4px">
+        <button type="button" class="iconbtn" title="Dengarkan contoh" onclick="speakText(${JSON.stringify(h)})">🔊</button>
+        <button type="button" class="btn ghost small" onclick="useHint(${JSON.stringify(h)})">Pakai</button>
+      </div>
+    </div>
+  `).join('');
+}
+function toggleHintDrawer(){
+  const d=document.getElementById('hintDrawer');
+  if(!d)return;
+  d.style.display=d.style.display==='none'?'block':'none';
+}
+function useHint(text){
+  const inp=document.getElementById('speakingInput');
+  if(inp){inp.value=text;inp.focus();}
+  document.getElementById('hintDrawer').style.display='none';
+}
+function startSpeakingScenario(speakIntro=true){
+  const topic=document.getElementById('speakingTopic')?.value||'daily';
+  const sc=speakingScenarios[topic]||speakingScenarios.daily;
+  scenarioStep=0;
+  pendingUserTurns=[];
+  speakingHistory=[{
+    role:'ai',
+    text:sc.opening,
+    feedback:'Mulai dengan menjawab pertanyaan di atas dalam bahasa Inggris. Kamu bisa klik "💡 Ide jawaban" jika butuh inspirasi.'
+  }];
+  updateHintBox(sc.hints);
+  renderSpeakingChat();
+  if(speakIntro&&document.getElementById('autoSpeakToggle')?.checked)speakText(sc.opening);
+}
+function resetSpeakingChat(){
+  if(window.speechSynthesis)window.speechSynthesis.cancel();
+  startSpeakingScenario(true);
+  toast('Percakapan dimulai ulang.');
+}
+function renderSpeakingChat(){
+  const box=document.getElementById('speakingChat');
+  if(!box)return;
+  box.innerHTML=speakingHistory.map((m,idx)=>{
+    if(m.role==='user'){
+      return `
+        <div class="msg user">
+          <div class="msg-meta">
+            <strong>Kamu</strong>
+            <button type="button" class="iconbtn" title="Dengarkan ucapanmu" onclick="speakTextByIdx(${idx})">🔊</button>
+          </div>
+          <div>${esc(m.text)}</div>
+        </div>
+      `;
+    }
+    const hasCorrection=Boolean(m.better&&m.better.trim());
+    return `
+      <div class="msg ai">
+        <div class="msg-meta">
+          <strong>AI Partner</strong>
+          <button type="button" class="iconbtn" title="Dengarkan balasan" onclick="speakTextByIdx(${idx})">🔊</button>
+        </div>
+        <div>${esc(m.text)}</div>
+        ${(hasCorrection||m.feedback)?`
+          <div class="feedback-card ${m.isFallback?'warn':''}">
+            ${hasCorrection?`
+              <div class="fb-label">Versi lebih natural untuk kalimatmu:</div>
+              <div class="fb-better">
+                <span>"${esc(m.better)}"</span>
+                <button type="button" class="iconbtn" title="Dengarkan versi natural" onclick="speakText(${JSON.stringify(m.better)})">🔊</button>
+              </div>
+            `:''}
+            ${m.feedback?`<div>💡 ${esc(m.feedback)}</div>`:''}
+          </div>
+        `:''}
+        <div class="msg-actions">
+          ${hasCorrection?`<button type="button" class="btn secondary small" onclick="saveBetterPhrase(${idx})">+ Simpan koreksi</button>`:''}
+          <button type="button" class="btn ghost small" onclick="savePhraseFromChat(${idx})">+ Simpan balasan AI</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function speakTextByIdx(idx){
+  const item=speakingHistory[idx];
+  if(item)speakText(item.text);
+}
+function speakText(text,onDone=null){
+  if(!('speechSynthesis' in window)){
+    if(typeof onDone==='function')onDone();
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utter=new SpeechSynthesisUtterance(text);
+  utter.lang='en-US';
+  utter.rate=parseFloat(document.getElementById('speakingRate')?.value||'1')||1;
+  utter.onend=()=>{if(typeof onDone==='function')onDone();};
+  utter.onerror=()=>{if(typeof onDone==='function')onDone();};
+  window.speechSynthesis.speak(utter);
+}
+function toggleMic(){
+  if(interactionMode==='realtime'){
+    toggleRealtimeSession();
+    return;
+  }
+  const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRec){
+    toast('Browser ini belum mendukung pengenalan suara. Silakan ketik jawabanmu.');
+    return;
+  }
+  if(isRecording&&recognition){
+    recognition.stop();
+    return;
+  }
+  recognition=new SpeechRec();
+  recognition.lang='en-US';
+  recognition.interimResults=false;
+  recognition.maxAlternatives=1;
+  recognition.onstart=()=>{
+    isRecording=true;
+    document.getElementById('micBtn').classList.add('recording');
+    document.getElementById('micBtn').textContent='⏹ Stop';
+    document.getElementById('micStatus').textContent='Mendengarkan... Silakan bicara dalam bahasa Inggris.';
+  };
+  recognition.onresult=(event)=>{
+    const transcript=event.results[0][0].transcript;
+    const inp=document.getElementById('speakingInput');
+    inp.value=(inp.value?inp.value+' ':'')+transcript;
+    if(document.getElementById('autoSendVoice')?.checked){
+      document.getElementById('micStatus').textContent='Mengirim ucapanmu...';
+      sendSpeakingMessage();
+    }else{
+      document.getElementById('micStatus').textContent='Suara tertangkap. Periksa teks lalu klik Kirim agar AI menanggapi.';
+    }
+  };
+  recognition.onerror=()=>{
+    document.getElementById('micStatus').textContent='Suara tidak tertangkap jelas. Coba ulangi atau ketik langsung.';
+  };
+  recognition.onend=()=>{
+    isRecording=false;
+    document.getElementById('micBtn').classList.remove('recording');
+    document.getElementById('micBtn').textContent='🎙 Bicara';
+  };
+  recognition.start();
+}
+function parseGeminiJson(rawText){
+  const cleaned=String(rawText||'').replace(/^```json\s*|\s*```$/gi,'').trim();
+  try{
+    return JSON.parse(cleaned);
+  }catch(_){
+    const match=cleaned.match(/\{[\s\S]*\}/);
+    if(match)return JSON.parse(match[0]);
+    throw new Error('Format respons AI tidak terbaca');
+  }
+}
+async function fetchAvailableGeminiModels(apiKey){
+  try{
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    if(!res.ok)return [];
+    const json=await res.json();
+    const list=Array.isArray(json.models)?json.models:[];
+    return list
+      .filter(m=>{
+        const methods=Array.isArray(m.supportedGenerationMethods)?m.supportedGenerationMethods:[];
+        const name=String(m.name||'').replace(/^models\//,'');
+        return methods.includes('generateContent') && /^gemini-/.test(name) && !/image|tts|live|transcribe|embedding|veo|imagen/i.test(name);
+      })
+      .map(m=>String(m.name||'').replace(/^models\//,''));
+  }catch(_){
+    return [];
+  }
+}
+
+async function callGeminiWithFallback(apiKey,prompt){
+  const discovered=await fetchAvailableGeminiModels(apiKey);
+  const candidates=[...new Set([...GEMINI_MODELS,...discovered])];
+  let lastError='Tidak ada respons dari server';
+  for(const model of candidates){
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        contents:[{parts:[{text:prompt}]}],
+        generationConfig:{temperature:0.7,responseMimeType:'application/json'}
+      })
+    });
+    if(res.ok){
+      const json=await res.json();
+      const raw=json.candidates?.[0]?.content?.parts?.[0]?.text||'';
+      return {data:parseGeminiJson(raw),model};
+    }
+    let detail='';
+    try{
+      const errBody=await res.json();
+      detail=errBody?.error?.message||'';
+    }catch(_){}
+    lastError=`HTTP ${res.status}${detail?' - '+detail:''}`;
+    if(res.status===404||res.status===400||res.status===429||res.status>=500){
+      continue;
+    }
+    break;
+  }
+  throw new Error(lastError);
+}
+function evaluateLocalSentence(text,level){
+  const clean=text.trim();
+  const words=clean.split(/\s+/).filter(Boolean);
+  let better='';
+  if(/ i am agree /i.test(clean))better=clean.replace(/ i am agree /gi,'I agree');
+  else if(/ i very like /i.test(clean))better=clean.replace(/ i very like /gi,'I really like');
+  else if(/ more better /i.test(clean))better=clean.replace(/ more better /gi,'much better');
+  else if(/ datas /i.test(clean))better=clean.replace(/ datas /gi,'data');
+  else if(words.length<=3&&level!=='beginner')better=`${clean.replace(/[.!?]+$/,'')}, because it helps me stay focused.`;
+
+  if(better)return {better,note:'Perhatikan struktur frasa di atas agar terdengar lebih natural saat diucapkan.'};
+  if(words.length<5)return {better:'',note:`Bagus (${words.length} kata)! Coba tambahkan alasan menggunakan "because" atau "so" agar lebih mengalir.`};
+  return {better:'',note:`Kalimat sudah jelas dan alami (${words.length} kata). Pertahankan ritme bicaramu!`};
+}
+function flushHeldTurns(){
+  if(!pendingUserTurns.length)return;
+  const combinedText=pendingUserTurns.join(' ');
+  pendingUserTurns=[];
+  requestAiReplyForUserText(combinedText,{fromRealtime:false});
+}
+async function sendSpeakingMessage(overrideText=null,opts={}){
+  const fromRealtime=Boolean(opts.fromRealtime);
+  const inp=document.getElementById('speakingInput');
+  const rawVal=typeof overrideText==='string'?overrideText:(inp?.value||'');
+  const text=rawVal.trim();
+  if(!text){
+    if(pendingUserTurns.length&&interactionMode==='turn'){
+      flushHeldTurns();
+      return;
+    }
+    toast('Ucapkan atau ketik kalimat bahasa Inggris terlebih dahulu.');
+    return;
+  }
+  if(typeof overrideText!=='string'&&inp)inp.value='';
+
+  speakingHistory.push({role:'user',text});
+  data.speakingTurns=(data.speakingTurns||0)+1;
+  persist();
+  renderSpeakingChat();
+  renderStats();
+
+  const holdReply=interactionMode==='turn'&&Boolean(document.getElementById('holdAiReplyToggle')?.checked);
+  if(holdReply){
+    pendingUserTurns.push(text);
+    const ms=document.getElementById('micStatus');
+    if(ms)ms.textContent=`Pesan ditahan (${pendingUserTurns.length} pesan). Tekan Kirim lagi saat siap minta tanggapan AI.`;
+    return;
+  }
+
+  await requestAiReplyForUserText(text,{fromRealtime});
+}
+async function requestAiReplyForUserText(text,{fromRealtime=false}={}){
+  const btn=document.getElementById('sendSpeakingBtn');
+  if(btn){btn.disabled=true;btn.textContent='...';}
+  if(fromRealtime&&realtimeActive){
+    setRealtimeStatusLabel('🤖 AI sedang menyiapkan balasan...');
+    const ib=document.getElementById('liveInterimBox');
+    if(ib)ib.textContent=`Pesan terkirim: "${text}" — menunggu balasan AI...`;
+  }
+
+  const apiKey=(localStorage.getItem(API_KEY_STORAGE)||'').replace(/^["'\s]+|["'\s]+$/g,'');
+  const topic=document.getElementById('speakingTopic')?.value||'daily';
+  const level=document.getElementById('speakingLevel')?.value||'intermediate';
+  const corrStyle=document.getElementById('correctionStyle')?.value||'gentle';
+  const autoSpeak=Boolean(document.getElementById('autoSpeakToggle')?.checked)||fromRealtime;
+
+  try{
+    let aiMsg=null;
+    if(apiKey){
+      const contextLines=speakingHistory.slice(-6).map(m=>`${m.role==='ai'?'Partner':'User'}: ${m.text}`).join('\n');
+      const levelGuide={
+        beginner:'Use simple, clear A2-B1 English vocabulary and short encouraging sentences.',
+        intermediate:'Use natural, everyday B1-B2 conversational English.',
+        advanced:'Use polished, idiomatic B2-C1 English with nuanced follow-up questions.'
+      }[level];
+      const corrGuide={
+        gentle:'If the user made noticeable grammar/phrasing mistakes, provide a natural corrected version in "better" (or empty string "" if already natural) and 1 short encouraging explanation in Indonesian in "feedback".',
+        detailed:'Carefully polish the user sentence for grammar, tense, and native-like phrasing in "better", and explain the specific improvement clearly in Indonesian in "feedback".',
+        minimal:'Only fill "better" if the meaning is unclear; keep "feedback" very brief in Indonesian focusing on fluency.'
+      }[corrStyle];
+
+      const prompt=`You are an adaptive, supportive English speaking partner on topic "${topic}".
+${levelGuide}
+${corrGuide}
+${fromRealtime?'Keep the reply concise and conversational for live voice dialogue (1-2 short sentences).':'Continue the conversation naturally in 1-2 sentences ending with an engaging follow-up question in "reply".'}
+Also provide 2 short sample replies the user could say next in "next_hints" (array of 2 English strings).
+Return ONLY valid JSON with keys: "reply" (string), "better" (string), "feedback" (string), and "next_hints" (array of strings).
+Conversation:
+${contextLines}`;
+
+      const result=await callGeminiWithFallback(apiKey,prompt);
+      const reply=result.data.reply||"That's great! Could you tell me a bit more about that?";
+      const better=typeof result.data.better==='string'?result.data.better.trim():'';
+      const feedback=result.data.feedback||"Kalimatmu sudah tersampaikan dengan baik. Lanjutkan!";
+      if(Array.isArray(result.data.next_hints)&&result.data.next_hints.length)updateHintBox(result.data.next_hints);
+      aiMsg={role:'ai',text:reply,better,feedback};
+    }else{
+      const sc=speakingScenarios[topic]||speakingScenarios.daily;
+      const stepObj=sc.prompts[scenarioStep%sc.prompts.length];
+      scenarioStep++;
+      const evalRes=evaluateLocalSentence(text,level);
+      updateHintBox(stepObj.hints||sc.hints);
+      aiMsg={
+        role:'ai',
+        text:stepObj.reply,
+        better:evalRes.better,
+        feedback:`${evalRes.note} (${stepObj.tip})`
+      };
+    }
+    speakingHistory.push(aiMsg);
+    renderSpeakingChat();
+    if(autoSpeak){
+      speakText(aiMsg.text,()=>{
+        if(fromRealtime&&realtimeActive){
+          realtimePausedForAi=false;
+          setRealtimeStatusLabel('🎙 Silakan lanjut bicara...');
+          const ib=document.getElementById('liveInterimBox');
+          if(ib)ib.textContent='AI selesai bicara. Silakan lanjutkan ucapanmu.';
+          startContinuousRecognizer();
+        }
+      });
+    }else if(fromRealtime&&realtimeActive){
+      realtimePausedForAi=false;
+      setRealtimeStatusLabel('🎙 Silakan lanjut bicara...');
+      startContinuousRecognizer();
+    }
+  }catch(e){
+    const sc=speakingScenarios[topic]||speakingScenarios.daily;
+    const stepObj=sc.prompts[scenarioStep%sc.prompts.length];
+    scenarioStep++;
+    const evalRes=evaluateLocalSentence(text,level);
+    const reason=e?.message?` [${e.message}]`:'';
+    const fallbackMsg={
+      role:'ai',
+      text:stepObj.reply,
+      better:evalRes.better,
+      feedback:`Mode cadangan aktif${reason}. ${evalRes.note}`,
+      isFallback:true
+    };
+    speakingHistory.push(fallbackMsg);
+    renderSpeakingChat();
+    if(autoSpeak){
+      speakText(fallbackMsg.text,()=>{
+        if(fromRealtime&&realtimeActive){
+          realtimePausedForAi=false;
+          startContinuousRecognizer();
+        }
+      });
+    }else if(fromRealtime&&realtimeActive){
+      realtimePausedForAi=false;
+      startContinuousRecognizer();
+    }
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='Kirim';}
+  }
+}
+function saveBetterPhrase(idx){
+  const item=speakingHistory[idx];
+  if(!item||!item.better)return;
+  if(data.savedPhrases.some(p=>p.text===item.better)){toast('Kalimat ini sudah tersimpan.');return;}
+  data.savedPhrases.unshift({id:id(),text:item.better,tip:item.feedback||'Koreksi natural',date:today()});
+  persist();
+  renderSavedPhrases();
+  toast('Kalimat natural disimpan ke daftar latihan.');
+}
+function savePhraseFromChat(idx){
+  const item=speakingHistory[idx];
+  if(!item)return;
+  if(data.savedPhrases.some(p=>p.text===item.text)){toast('Frasa ini sudah tersimpan.');return;}
+  data.savedPhrases.unshift({id:id(),text:item.text,tip:item.feedback||'',date:today()});
+  persist();
+  renderSavedPhrases();
+  toast('Frasa disimpan ke daftar latihan.');
+}
+function deletePhrase(idv){
+  data.savedPhrases=data.savedPhrases.filter(p=>p.id!==idv);
+  persist();
+  renderSavedPhrases();
+  toast('Frasa dihapus.');
+}
+function renderSavedPhrases(){
+  const el=document.getElementById('savedPhrasesList');
+  const cnt=document.getElementById('phraseCount');
+  if(cnt)cnt.textContent=`${data.savedPhrases.length} frasa`;
+  if(!el)return;
+  el.innerHTML=data.savedPhrases.map(p=>`
+    <div class="history-item">
+      <div class="row between">
+        <strong style="font-size:13.5px">${esc(p.text)}</strong>
+        <div class="actions">
+          <button class="iconbtn" title="Dengarkan" onclick="speakText(${JSON.stringify(p.text)})">🔊</button>
+          <button class="iconbtn" title="Hapus" onclick="deletePhrase('${p.id}')">×</button>
+        </div>
+      </div>
+      ${p.tip?`<small style="display:block;margin-top:4px">${esc(p.tip)}</small>`:''}
+    </div>
+  `).join('')||'<div class="empty">Belum ada frasa tersimpan.<br>Simpan koreksi atau balasan AI untuk dipelajari ulang.</div>';
+}
+
+function openBreathing(){
+  document.getElementById('breathCircle').textContent='Siap';
+  document.getElementById('breathCircle').classList.remove('expand');
+  document.getElementById('breathStartBtn').disabled=false;
+  breathingDialog.showModal();
+}
+function startBreathing(){
+  const circle=document.getElementById('breathCircle');
+  const btn=document.getElementById('breathStartBtn');
+  btn.disabled=true;
+  let cycle=0;
+  const runCycle=()=>{
+    if(cycle>=5){
+      circle.textContent='Selesai 🌷';
+      circle.classList.remove('expand');
+      btn.disabled=false;
+      toast('Latihan napas selesai. Semoga terasa lebih tenang.');
+      return;
+    }
+    cycle++;
+    circle.textContent='Tarik napas...';
+    circle.classList.add('expand');
+    breathTimeout=setTimeout(()=>{
+      circle.textContent='Tahan...';
+      breathTimeout=setTimeout(()=>{
+        circle.textContent='Embuskan...';
+        circle.classList.remove('expand');
+        breathTimeout=setTimeout(runCycle,4000);
+      },3000);
+    },4000);
+  };
+  runCycle();
+}
+function closeBreathing(){
+  clearTimeout(breathTimeout);
+  breathingDialog.close();
+}
+
+function renderMoodPicker(){const el=document.getElementById('moodPicker');el.innerHTML=moods.map((m,i)=>`<button class="mood" type="button" aria-label="${m.label}" onclick="selectMood(${i})"><span>${m.emoji}</span><small>${m.label}</small></button>`).join('');const saved=data.moods.find(m=>m.date===today());if(saved){selectedMood=saved.index;selectMood(saved.index,false);document.getElementById('moodFeedback').textContent=saved.msg||moods[saved.index].msg}}
+function selectMood(i,feedback=true){selectedMood=i;document.querySelectorAll('.mood').forEach((b,j)=>b.classList.toggle('selected',j===i));if(feedback)document.getElementById('moodFeedback').textContent=moods[i].msg}
+function saveMood(){if(selectedMood===null){toast('Pilih perasaanmu terlebih dahulu.');return}const note=document.getElementById('moodNote').value.trim();const item={date:today(),index:selectedMood,emoji:moods[selectedMood].emoji,label:moods[selectedMood].label,msg:moods[selectedMood].msg,note};data.moods=data.moods.filter(m=>m.date!==today());data.moods.unshift(item);persist();document.getElementById('moodFeedback').textContent=moods[selectedMood].msg;toast('Catatan perasaanmu tersimpan. Terima kasih sudah meluangkan waktu.');renderAll()}
+function taskToday(t){return t.date===today()}
+function renderTasks(){const filter=document.getElementById('taskFilter')?.value||'all',query=(document.getElementById('taskSearch')?.value||'').toLowerCase();const tasks=data.tasks.filter(t=>(filter==='all'||(filter==='done'?t.done:!t.done))&&t.name.toLowerCase().includes(query)).sort((a,b)=>(a.done-b.done)||((a.date||'9999-99-99').localeCompare(b.date||'9999-99-99'))||((a.time||'').localeCompare(b.time||'')));const html=tasks.map(t=>taskHTML(t)).join('');const el=document.getElementById('taskList');if(el)el.innerHTML=html||`<div class="empty"><div class="emoji">🌷</div>${query?'Tidak ditemukan aktivitas yang cocok.':'Belum ada aktivitas pada daftar ini.'}</div>`;const home=data.tasks.filter(taskToday).sort((a,b)=>(a.done-b.done)||((a.time||'99:99').localeCompare(b.time||'99:99')));document.getElementById('homeTasks').innerHTML=home.slice(0,5).map(t=>taskHTML(t,true)).join('')||`<div class="empty"><div class="emoji">🌷</div>Belum ada rencana hari ini.<br>Tambahkan satu aktivitas kecil.</div>`;const done=home.filter(t=>t.done).length;document.getElementById('taskCount').textContent=`${done}/${home.length} selesai`;document.getElementById('taskProgress').style.width=home.length?`${done/home.length*100}%`:'0%';document.getElementById('progressMessage').textContent=home.length===0?'Mulai dengan satu langkah kecil.':done===home.length?'Semua rencana hari ini selesai. Beri dirimu waktu untuk menikmati pencapaian.':done>0?`${done} langkah selesai. Lanjutkan dengan ritme yang nyaman.`:'Pilih satu aktivitas untuk memulai.';updateTimerTaskOptions()}
+function taskHTML(t,compact=false){const priorityColor=t.priority==='Tinggi'?'#f7e5eb':t.priority==='Rendah'?'#e8f1e9':'#fff1f5';return `<div class="task"><button class="task-check ${t.done?'done':''}" aria-label="${t.done?'Batalkan selesai':'Tandai selesai'}" onclick="toggleTask('${t.id}')">${t.done?'✓':''}</button><div class="task-main"><div class="task-title ${t.done?'done':''}">${esc(t.name)}</div><span class="pill" style="background:${priorityColor}">${esc(t.priority)}</span><span class="pill">${esc(t.category)}</span>${t.date?`<span class="pill">${esc(dateFormat(t.date))}${t.time?' · '+esc(t.time):''}</span>`:''}</div>${compact?'':`<div class="actions"><button class="iconbtn" title="Edit" onclick="editTask('${t.id}')">✎</button><button class="iconbtn" title="Hapus" onclick="deleteTask('${t.id}')">×</button></div>`}</div>`}
+function openTask(t=null){document.getElementById('taskDialogTitle').textContent=t?'Ubah aktivitas':'Tambah aktivitas';document.getElementById('editTaskId').value=t?.id||'';document.getElementById('taskName').value=t?.name||'';document.getElementById('taskDate').value=t?.date||today();document.getElementById('taskTime').value=t?.time||'';document.getElementById('taskPriority').value=t?.priority||'Sedang';document.getElementById('taskCategory').value=t?.category||'Pribadi';taskDialog.showModal()}
+function saveTask(e){e.preventDefault();const eid=document.getElementById('editTaskId').value,name=document.getElementById('taskName').value.trim();if(!name){toast('Nama aktivitas perlu diisi.');return}const item={id:eid||id(),name,date:document.getElementById('taskDate').value,time:document.getElementById('taskTime').value,priority:document.getElementById('taskPriority').value,category:document.getElementById('taskCategory').value,done:eid?(data.tasks.find(t=>t.id===eid)?.done||false):false};if(eid)data.tasks=data.tasks.map(t=>t.id===eid?item:t);else data.tasks.unshift(item);persist();taskDialog.close();renderAll();toast(eid?'Aktivitas diperbarui.':'Aktivitas ditambahkan. Satu langkah sudah kamu rencanakan.')}
+function editTask(idv){const t=data.tasks.find(t=>t.id===idv);if(t)openTask(t)}
+function toggleTask(idv){const t=data.tasks.find(t=>t.id===idv);if(!t)return;t.done=!t.done;t.completedAt=t.done?new Date().toISOString():null;persist();renderAll();toast(t.done?'Bagus, satu langkah selesai! Progresmu diperbarui.':'Status aktivitas dikembalikan.');if(t.done&&data.tasks.filter(taskToday).every(x=>x.done))toast('Semua rencana hari ini selesai. Nikmati waktu untuk dirimu.')}
+function deleteTask(idv){confirmAction('Hapus aktivitas?','Aktivitas ini akan dihapus.','Hapus',()=>{data.tasks=data.tasks.filter(t=>t.id!==idv);persist();renderAll();toast('Aktivitas dihapus.')})}
+function renderHabits(){const el=document.getElementById('habitList');const home=document.getElementById('homeHabits');const todayHab=data.habits.map(h=>({...h,progress:h.logs?.[today()]||0}));el.innerHTML=todayHab.map(h=>habitHTML(h)).join('');document.getElementById('habitEmpty').style.display=data.habits.length?'none':'block';home.innerHTML=todayHab.slice(0,3).map(h=>`<div class="habit"><div class="row between"><strong>${esc(h.name)}</strong><small>${h.progress}/${h.target} ${esc(h.unit)}</small></div><div class="progress" style="margin:8px 0"><div style="width:${Math.min(100,h.progress/h.target*100)}%"></div></div><button class="btn secondary small" onclick="incrementHabit('${h.id}')">${h.progress>=h.target?'Target tercapai ✓':'+ Catat'}</button></div>`).join('')||`<div class="empty">Belum ada kebiasaan.</div>`;renderHabitWeek()}
+function habitHTML(h){return `<div class="habit"><div class="row between wrap"><div><strong>${esc(h.name)}</strong><div><span class="pill">Target ${h.target} ${esc(h.unit)}</span></div></div><div class="habit-controls"><button class="btn ghost small" onclick="decrementHabit('${h.id}')" aria-label="Kurangi">−</button><span class="count">${h.progress}/${h.target}</span><button class="btn secondary small" onclick="incrementHabit('${h.id}')">+1</button><button class="iconbtn" onclick="editHabit('${h.id}')">✎</button><button class="iconbtn" onclick="deleteHabit('${h.id}')">×</button></div></div><div class="progress" style="margin-top:9px"><div style="width:${Math.min(100,h.progress/h.target*100)}%"></div></div></div>`}
+function renderHabitWeek(){const el=document.getElementById('habitWeek');const days=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];const d=new Date();const start=new Date(d);start.setDate(d.getDate()-((d.getDay()+6)%7));el.innerHTML=days.map((day,i)=>{const date=new Date(start);date.setDate(start.getDate()+i);const ds=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;const completed=data.habits.length&&data.habits.some(h=>(h.logs?.[ds]||0)>=h.target);return `<div class="day">${day}<strong>${completed?'✓':date.getDate()}</strong></div>`}).join('')}
+function openHabit(h=null){document.getElementById('habitDialogTitle').textContent=h?'Ubah kebiasaan':'Kebiasaan baru';document.getElementById('editHabitId').value=h?.id||'';document.getElementById('habitName').value=h?.name||'';document.getElementById('habitTarget').value=h?.target||1;document.getElementById('habitUnit').value=h?.unit||'kali';habitDialog.showModal()}
+function saveHabit(e){e.preventDefault();const eid=document.getElementById('editHabitId').value,name=document.getElementById('habitName').value.trim(),target=Math.max(1,parseInt(document.getElementById('habitTarget').value)||1);if(!name){toast('Nama kebiasaan perlu diisi.');return}const old=data.habits.find(h=>h.id===eid);const item={id:eid||id(),name,target,unit:document.getElementById('habitUnit').value.trim()||'kali',logs:old?.logs||{}};if(eid)data.habits=data.habits.map(h=>h.id===eid?item:h);else data.habits.push(item);persist();habitDialog.close();renderAll();toast(eid?'Kebiasaan diperbarui.':'Kebiasaan baru ditambahkan. Mulai dari target yang realistis.')}
+function editHabit(idv){const h=data.habits.find(h=>h.id===idv);if(h)openHabit(h)}
+function incrementHabit(idv){const h=data.habits.find(h=>h.id===idv);if(!h)return;h.logs=h.logs||{};h.logs[today()]=(h.logs[today()]||0)+1;persist();renderAll();toast(h.logs[today()]>=h.target?'Target hari ini tercapai. Terima kasih sudah memperhatikan dirimu.':'Catatan kebiasaan diperbarui.');}
+function decrementHabit(idv){const h=data.habits.find(h=>h.id===idv);if(!h)return;h.logs=h.logs||{};h.logs[today()]=Math.max(0,(h.logs[today()]||0)-1);persist();renderAll();toast('Catatan kebiasaan diperbarui.')}
+function deleteHabit(idv){confirmAction('Hapus kebiasaan?','Riwayat kebiasaan ini juga akan dihapus dari data aplikasi.','Hapus',()=>{data.habits=data.habits.filter(h=>h.id!==idv);persist();renderAll();toast('Kebiasaan dihapus.')})}
+function saveJournal(){const text=document.getElementById('journalText').value.trim(),thought=document.getElementById('journalThought').value.trim();if(!text&&!thought){toast('Isi jurnal atau catatan terlebih dahulu.');return}data.journals.unshift({id:id(),date:today(),text,thought,createdAt:new Date().toISOString()});persist();document.getElementById('journalText').value='';document.getElementById('journalThought').value='';renderAll();toast('Jurnalmu tersimpan. Terima kasih sudah meluangkan waktu untuk dirimu.')}
+function saveGratitude(){const vals=[1,2,3].map(i=>document.getElementById('grat'+i).value.trim());if(!vals.some(Boolean)){toast('Isi setidaknya satu hal yang kamu syukuri.');return}data.gratitudes.unshift({id:id(),date:today(),items:vals});persist();[1,2,3].forEach(i=>document.getElementById('grat'+i).value='');renderAll();toast('Catatan rasa syukur tersimpan. Hal kecil juga berarti.')}
+function saveWeekly(){const vals=['weekWin','weekHard','weekImprove','weekFocus'].map(x=>document.getElementById(x).value.trim());if(!vals.some(Boolean)){toast('Isi setidaknya satu bagian evaluasi.');return}data.weekly.unshift({id:id(),date:today(),items:vals});persist();['weekWin','weekHard','weekImprove','weekFocus'].forEach(x=>document.getElementById(x).value='');renderAll();toast('Evaluasi mingguan tersimpan. Terima kasih sudah meninjau perjalananmu.')}
+function renderJournal(){const el=document.getElementById('journalHistory');const all=[...data.journals.map(j=>({type:'Jurnal',date:j.date,text:[j.text,j.thought].filter(Boolean).join(' — ')})),...data.gratitudes.map(g=>({type:'Rasa syukur',date:g.date,text:g.items.filter(Boolean).join(' • ')})),...data.weekly.map(w=>({type:'Evaluasi mingguan',date:w.date,text:w.items.filter(Boolean).join(' • ')}))].sort((a,b)=>b.date.localeCompare(a.date));el.innerHTML=all.slice(0,20).map(x=>`<div class="history-item"><small>${esc(dateFormat(x.date))} · ${esc(x.type)}</small><div style="margin-top:5px">${esc(x.text)}</div></div>`).join('')||'<div class="empty">Belum ada catatan refleksi.</div>'}
+
+function renderGoals(){
+ const el=document.getElementById('goalList'),home=document.getElementById('homeGoals');
+ const active=data.goals.filter(g=>!g.done).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+ if(el)el.innerHTML=data.goals.map(goalHTML).join('');
+ const empty=document.getElementById('goalEmpty');if(empty)empty.style.display=data.goals.length?'none':'block';
+ if(home)home.innerHTML=active.slice(0,3).map(g=>`<div class="goal-item"><div class="row between"><strong>${esc(g.name)}</strong><small>${g.progress||0}%</small></div><div class="goal-meta">${esc(g.target||'')} ${g.date?'· Target '+esc(dateFormat(g.date)):''}</div><div class="progress"><div style="width:${Math.min(100,g.progress||0)}%"></div></div></div>`).join('')||`<div class="empty">Belum ada tujuan aktif.</div>`;
+}
+function goalHTML(g){return `<div class="goal-item"><div class="row between wrap"><div><strong>${esc(g.name)}</strong><div class="goal-meta">${esc(g.target||'')} ${g.date?'· '+esc(dateFormat(g.date)):''}</div></div><div class="actions"><button class="iconbtn" title="Edit" onclick="editGoal('${g.id}')">✎</button><button class="iconbtn" title="Hapus" onclick="deleteGoal('${g.id}')">×</button></div></div>${g.notes?`<p class="muted" style="font-size:13px;margin:5px 0">${esc(g.notes)}</p>`:''}<div class="row between"><small>Progres</small><strong>${g.progress||0}%</strong></div><div class="progress" style="margin:7px 0"><div style="width:${Math.min(100,g.progress||0)}%"></div></div><div class="row wrap"><button class="btn secondary small" onclick="changeGoalProgress('${g.id}',-10)">−10%</button><button class="btn secondary small" onclick="changeGoalProgress('${g.id}',10)">+10%</button><button class="btn ghost small" onclick="setGoalDone('${g.id}')">${g.done?'Buka kembali':'Tandai tercapai'}</button></div></div>`}
+function openGoal(g=null){document.getElementById('goalDialogTitle').textContent=g?'Ubah tujuan':'Tambah tujuan';document.getElementById('editGoalId').value=g?.id||'';document.getElementById('goalName').value=g?.name||'';document.getElementById('goalTarget').value=g?.target||'';document.getElementById('goalDate').value=g?.date||'';document.getElementById('goalProgress').value=g?.progress||0;document.getElementById('goalNotes').value=g?.notes||'';goalDialog.showModal()}
+function saveGoal(e){e.preventDefault();const eid=document.getElementById('editGoalId').value,name=document.getElementById('goalName').value.trim();if(!name)return;const p=Math.max(0,Math.min(100,parseInt(document.getElementById('goalProgress').value)||0));const item={id:eid||id(),name,target:document.getElementById('goalTarget').value.trim(),date:document.getElementById('goalDate').value,progress:p,notes:document.getElementById('goalNotes').value.trim(),done:p>=100};if(eid)data.goals=data.goals.map(g=>g.id===eid?item:g);else data.goals.unshift(item);persist();goalDialog.close();renderAll();toast('Tujuan tersimpan.')}
+function editGoal(idv){const g=data.goals.find(x=>x.id===idv);if(g)openGoal(g)}
+function changeGoalProgress(idv,delta){const g=data.goals.find(x=>x.id===idv);if(!g)return;g.progress=Math.max(0,Math.min(100,(g.progress||0)+delta));g.done=g.progress>=100;persist();renderAll();toast('Progres tujuan diperbarui.')}
+function setGoalDone(idv){const g=data.goals.find(x=>x.id===idv);if(!g)return;if(g.done){g.done=false;g.progress=Math.min(99,g.progress||0)}else{g.done=true;g.progress=100}persist();renderAll();toast(g.done?'Tujuan ditandai tercapai!':'Tujuan dibuka kembali.')}
+function deleteGoal(idv){confirmAction('Hapus tujuan?','Tujuan ini akan dihapus.','Hapus',()=>{data.goals=data.goals.filter(g=>g.id!==idv);persist();renderAll();toast('Tujuan dihapus.')})}
+function renderMoodHistory(){const el=document.getElementById('moodHistory');if(!el)return;el.innerHTML=data.moods.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(m=>`<div class="mood-history-row"><span style="font-size:24px">${m.emoji||moods[m.index]?.emoji||'🙂'}</span><div style="flex:1"><strong>${esc(m.label||moods[m.index]?.label||'Mood')}</strong><div class="muted" style="font-size:12px">${esc(dateFormat(m.date))}</div>${m.note?`<div style="font-size:13px;margin-top:3px">${esc(m.note)}</div>`:''}</div></div>`).join('')||'<div class="empty">Belum ada catatan suasana hati.</div>'}
+
+function renderStats(){
+  const setStat=(elId,val)=>{const el=document.getElementById(elId);if(el)el.textContent=val;};
+  setStat('statTasks',data.tasks.filter(t=>t.done).length);
+  setStat('statFocus',data.focusSessions.length);
+  setStat('statJournal',data.journals.length);
+  setStat('statHabits',data.habits.reduce((sum,h)=>sum+Object.values(h.logs||{}).reduce((s,v)=>s+v,0),0));
+  setStat('statGrat',data.gratitudes.length);
+  setStat('statSpeaking',data.speakingTurns||0);
+  const activeGoals=data.goals.filter(g=>!g.done),doneGoals=data.goals.filter(g=>g.done);
+  setStat('statGoalsActive',activeGoals.length);
+  setStat('statGoalsDone',doneGoals.length);
+  setStat('statGoalsProgress',data.goals.length?Math.round(data.goals.reduce((s,g)=>s+(g.progress||0),0)/data.goals.length)+'%':'0%');
+
+  const insightEl=document.getElementById('wellnessInsight');
+  if(insightEl){
+    if(data.moods.length){
+      const happyDays=data.moods.filter(m=>m.index>=3).length;
+      insightEl.innerHTML=`<strong>Ringkasan pola:</strong> Kamu telah mencatat suasana hati sebanyak <strong>${data.moods.length} hari</strong> (${happyDays} hari terasa Bahagia / Sangat baik) serta menyelesaikan <strong>${data.speakingTurns||0} giliran latihan speaking</strong>.`;
+    }else{
+      insightEl.textContent='Mulai catat suasana hati dan kebiasaanmu untuk melihat ringkasan pola harian di sini.';
+    }
+  }
+}
+function renderAll(){renderTasks();renderHabits();renderJournal();renderMoodHistory();renderGoals();renderSavedPhrases();renderStats()}
+function updateTimerTaskOptions(){const el=document.getElementById('timerTask');if(!el)return;const open=data.tasks.filter(t=>!t.done);el.innerHTML='<option value="">Fokus tanpa memilih tugas</option>'+open.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')}
+function openTimer(){if(timerInterval){toast('Timer sedang berjalan.');timerDialog.showModal();return}const duration=parseInt(document.getElementById('timerDuration')?.value||25);timerRemaining=duration*60;timerEndAt=null;timerTaskName=document.getElementById('timerTask')?.value||'';document.getElementById('timerLabel').textContent=timerTaskName||'Fokus pada satu hal';updateTimerDisplay();document.getElementById('timerToggle').textContent='Mulai';timerDialog.showModal()}
+function tickTimer(){
+  if(!timerRunning||!timerEndAt)return;
+  timerRemaining=Math.max(0,Math.ceil((timerEndAt-Date.now())/1000));
+  updateTimerDisplay();
+  if(timerRemaining<=0){finishTimer(true);}
+}
+function toggleTimer(){if(timerRunning){pauseTimer();return}timerRunning=true;timerEndAt=Date.now()+(timerRemaining*1000);document.getElementById('timerToggle').textContent='Jeda';timerInterval=setInterval(tickTimer,500)}
+function pauseTimer(){if(timerEndAt){timerRemaining=Math.max(0,Math.ceil((timerEndAt-Date.now())/1000));}clearInterval(timerInterval);timerInterval=null;timerRunning=false;timerEndAt=null;updateTimerDisplay();document.getElementById('timerToggle').textContent='Lanjutkan';toast('Sesi dijeda. Lanjutkan saat kamu siap.')}
+function updateTimerDisplay(){const m=Math.floor(timerRemaining/60),s=timerRemaining%60;document.getElementById('timerDisplay').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}
+function finishTimer(completed){clearInterval(timerInterval);timerInterval=null;timerRunning=false;timerEndAt=null;if(completed){data.focusSessions.push({date:today(),duration:parseInt(document.getElementById('timerDuration').value||25),task:timerTaskName});persist();document.getElementById('timerToggle').textContent='Selesai';toast('Sesi fokus selesai. Terima kasih sudah memberikan waktu untuk satu hal.');renderStats()}else{document.getElementById('timerToggle').textContent='Mulai';toast('Sesi dihentikan. Kamu bisa memulai kembali kapan saja.')}}
+function stopTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null}timerRunning=false;timerEndAt=null;timerDialog.close();toast('Sesi dihentikan. Kamu bisa memulai kembali kapan saja.')}
+function closeTimerDialog(){if(timerRunning){pauseTimer()}timerDialog.close()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&timerRunning)tickTimer();});
+function confirmAction(title,msg,label,fn){document.getElementById('confirmTitle').textContent=title;document.getElementById('confirmMessage').textContent=msg;const b=document.getElementById('confirmAction');b.textContent=label;b.onclick=()=>{confirmDialog.close();fn()};confirmDialog.showModal()}
+function confirmClear(){confirmAction('Hapus seluruh data?','Semua tugas, kebiasaan, mood, jurnal, frasa speaking, dan statistik lokal akan dihapus. Tindakan ini tidak dapat dibatalkan.','Hapus data',()=>{data={tasks:[],habits:[],moods:[],journals:[],gratitudes:[],weekly:[],focusSessions:[],goals:[],savedPhrases:[],speakingTurns:0};persist();selectedMood=null;document.getElementById('moodNote').value='';document.getElementById('moodFeedback').textContent='';renderMoodPicker();renderAll();toast('Data lokal telah dihapus.')})}
+function exportData(){const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='reflect-me-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('Ekspor data dimulai.')}
+function importTrigger(){document.getElementById('importFile').click()}
+function importData(e){const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result),incoming=parsed.data||parsed;if(!incoming||!Array.isArray(incoming.tasks)||!Array.isArray(incoming.habits)||!Array.isArray(incoming.moods)||!Array.isArray(incoming.journals)||!Array.isArray(incoming.gratitudes)||!Array.isArray(incoming.weekly)||!Array.isArray(incoming.focusSessions))throw new Error('format');confirmAction('Impor data?','Data saat ini akan digantikan dengan data dari file.','Impor',()=>{data={tasks:incoming.tasks,habits:incoming.habits,moods:incoming.moods,journals:incoming.journals,gratitudes:incoming.gratitudes,weekly:incoming.weekly,focusSessions:incoming.focusSessions,goals:Array.isArray(incoming.goals)?incoming.goals:[],savedPhrases:Array.isArray(incoming.savedPhrases)?incoming.savedPhrases:[],speakingTurns:Number(incoming.speakingTurns)||0};persist();renderAll();renderMoodPicker();document.getElementById('moodNote').value=data.moods.find(m=>m.date===today())?.note||'';toast('Data berhasil diimpor.')})}catch(err){toast('File tidak valid atau tidak sesuai format Reflect Me.')}e.target.value=''};reader.readAsText(f)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+init();
+</script>
+</body>
+</html>
+```[cite: 1]
+
+Silakan simpan ulang file `index.html` dan lakukan *hard refresh* (`Ctrl + Shift + R` di Edge/Chrome) agar console bersih dan navigasi kembali berjalan normal.
